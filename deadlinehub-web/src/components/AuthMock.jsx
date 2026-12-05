@@ -87,14 +87,6 @@ export default function AuthMock({ onLogin }) {
             DeadlineHub
           </span>
         </div>
-        
-        <div className="text-xs text-gray-500 flex items-center gap-1">
-          <HelpCircle size={13} />
-          Need a hand?
-          <span className="text-[#493bb0] font-semibold cursor-pointer">
-            Get help
-          </span>
-        </div>
       </header>
 
       {/* Main Layout */}
@@ -227,11 +219,11 @@ export default function AuthMock({ onLogin }) {
               {isSignup && (
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-2">
-                    Full name
+                    Username
                   </label>
                   <input
                     type="text"
-                    placeholder="Your first and last name"
+                    placeholder="cosmic_otter67"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     className="w-full border border-gray-200 rounded-lg px-3 py-3 text-xs outline-none focus:border-[#493bb0] focus:ring-1 focus:ring-[#493bb0]"
@@ -248,7 +240,7 @@ export default function AuthMock({ onLogin }) {
                   <Mail size={15} className="text-gray-400" />
                   <input
                     type="email"
-                    placeholder="you@university.edu"
+                    placeholder="cosmicotter@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full px-3 py-3 text-xs outline-none"
