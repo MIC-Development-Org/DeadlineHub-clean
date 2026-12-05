@@ -4,7 +4,7 @@ import AuthMock from './components/AuthMock';
 import TaskList from './components/TaskList';
 import Dashboard from './components/Dashboard';
 import Timer from './components/Timer';
-
+const API = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 function App() {
   const [user, setUser] = useState(null);
   const [activeTab, setActiveTab] = useState('tasks');
@@ -23,7 +23,7 @@ function App() {
 
 const handleSessionComplete = async (session) => {
   try {
-    const response = await fetch('http://127.0.0.1:8000/api/study-sessions', {
+    const response = await fetch(`${API}/api/study-sessions`,  {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
