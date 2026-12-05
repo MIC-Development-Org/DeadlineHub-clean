@@ -6,14 +6,20 @@ import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
 // Calendar heatmap requires some manual css tuning to look good, omitting complex heatmap logic for MVP to ensure it renders correctly on first try.
 
-export default function Dashboard() {
+const API = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+
+export default function Dashboard({ user }) {
   const [tasks, setTasks] = useState([]);
 
   useEffect(() => {
-    fetch('http://localhost:8000/api/tasks')
-      .then(res => res.json())
-      .then(data => setTasks(data));
-  }, []);
+    fetch(`${API}/api/tasks?user_id=${encodeURIComponent(user)}`)
+      .then(res => {
+        if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+        return res.json();
+      })
+      .then(data => setTasks(data))
+      .catch(err => console.error(err));
+  }, [user]);
 
   const totalHours = tasks.reduce((sum, task) => sum + (task.estimated_hours || 0), 0);
   const completedTasks = tasks.filter(t => t.is_completed).length;

@@ -88,9 +88,9 @@ const handleSessionComplete = async (session) => {
 
       {/* Main Content Area */}
       <div className="flex-1 overflow-auto">
-        {activeTab === 'tasks' && <TaskList />}
+        {activeTab === 'tasks' && <TaskList user={user}/>}
         {activeTab === 'dashboard' && (
-  <Dashboard studySessions={studySessions} />
+  <Dashboard user ={user} studySessions={studySessions} />
 )}
         {activeTab === 'timer' && (
   <Timer onSessionComplete={handleSessionComplete} />

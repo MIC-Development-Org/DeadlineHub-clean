@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import {
   ExternalLink,
@@ -10,68 +9,96 @@ import {
 } from 'lucide-react';
 import TaskModal from './TaskModal';
 
-export default function TaskList() {
-  // Load tasks from localStorage when the component starts.
-  const [tasks, setTasks] = useState(() => {
-    try {
-      const savedTasks = localStorage.getItem('deadlinehub_tasks');
-      return savedTasks ? JSON.parse(savedTasks) : [];
-    } catch {
-      return [];
-    }
-  });
+const API = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
+export default function TaskList({ user }) {
+  const [tasks, setTasks] = useState([]);
   const [filter, setFilter] = useState('All');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [taskToEdit, setTaskToEdit] = useState(null);
   const [confirmAction, setConfirmAction] = useState(null);
 
-  // Automatically save tasks whenever they change.
-  useEffect(() => {
-    localStorage.setItem('deadlinehub_tasks', JSON.stringify(tasks));
-  }, [tasks]);
+  const userQuery = `user_id=${encodeURIComponent(user)}`;
 
-  // Toggle task completion.
-  const toggleTaskCompletion = (taskId) => {
-    setTasks(previous =>
-      previous.map(task =>
-        task.id === taskId
-          ? { ...task, is_completed: !task.is_completed }
-          : task
-      )
-    );
+  // Load this user's tasks from the backend.
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`${API}/api/tasks?${userQuery}`)
+      .then(res => {
+        if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+        return res.json();
+      })
+      .then(data => {
+        if (!cancelled) setTasks(data);
+      })
+      .catch(err => console.error('Could not load tasks:', err));
+    return () => {
+      cancelled = true;
+    };
+  }, [userQuery]);
+
+  // Toggle completion (optimistic update, rolled back on failure).
+  const toggleTaskCompletion = async (taskId) => {
+    const task = tasks.find(t => t.id === taskId);
+    if (!task) return;
+    const next = !task.is_completed;
+
+    const setCompleted = (value) =>
+      setTasks(prev =>
+        prev.map(t => (t.id === taskId ? { ...t, is_completed: value } : t))
+      );
+
+    setCompleted(next);
+    try {
+      const res = await fetch(`${API}/api/tasks/${taskId}?${userQuery}`, {
+        method: 'PATCH',
+        headers: JSON_HEADERS,
+        body: JSON.stringify({ is_completed: next }),
+      });
+      if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+    } catch (err) {
+      console.error(err);
+      setCompleted(!next);
+      alert('Could not update the task. Please try again.');
+    }
   };
 
   // Request confirmation before deleting an individual task.
   const deleteTask = (taskId) => {
-    setConfirmAction({
-      type: 'single',
-      taskId
-    });
+    setConfirmAction({ type: 'single', taskId });
   };
 
   // Request confirmation before clearing all tasks.
   const clearAllTasks = () => {
     if (tasks.length === 0) return;
-
-    setConfirmAction({
-      type: 'all'
-    });
+    setConfirmAction({ type: 'all' });
   };
 
-  // Perform the confirmed deletion.
-  const handleConfirmDelete = () => {
-    if (confirmAction?.type === 'single') {
-      setTasks(previous =>
-        previous.filter(task => task.id !== confirmAction.taskId)
-      );
-    }
-
-    if (confirmAction?.type === 'all') {
-      setTasks([]);
-    }
-
+  // Perform the confirmed deletion on the backend, then update the UI.
+  const handleConfirmDelete = async () => {
+    const action = confirmAction;
     setConfirmAction(null);
+    if (!action) return;
+
+    try {
+      if (action.type === 'single') {
+        const res = await fetch(`${API}/api/tasks/${action.taskId}?${userQuery}`, {
+          method: 'DELETE',
+        });
+        if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+        setTasks(prev => prev.filter(t => t.id !== action.taskId));
+      } else {
+        const res = await fetch(`${API}/api/tasks?${userQuery}`, {
+          method: 'DELETE',
+        });
+        if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+        setTasks([]);
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Could not delete. Please try again.');
+    }
   };
 
   // Open modal for creating a task.
@@ -86,23 +113,45 @@ export default function TaskList() {
     setIsModalOpen(true);
   };
 
-  // Add a new task or update an existing task.
-  const handleTaskSaved = (savedTask) => {
-    setTasks(previous => {
-      const alreadyExists = previous.some(
-        task => task.id === savedTask.id
+  // Create or update on the backend. Any id the modal generates
+  // locally is ignored for new tasks.
+  const handleTaskSaved = async (formTask) => {
+    const { id, ...fields } = formTask;
+    const isEdit = id !== undefined && tasks.some(t => t.id === id);
+
+    const payload = {
+      title: fields.title,
+      category: fields.category || 'Academic',
+      priority: fields.priority || 'Medium',
+      due_date: fields.due_date || null,
+      estimated_hours: Number(fields.estimated_hours) || 1,
+      submission_link: fields.submission_link || null,
+      is_completed: Boolean(fields.is_completed),
+    };
+
+    try {
+      const res = await fetch(
+        isEdit ? `${API}/api/tasks/${id}?${userQuery}` : `${API}/api/tasks`,
+        {
+          method: isEdit ? 'PATCH' : 'POST',
+          headers: JSON_HEADERS,
+          body: JSON.stringify(isEdit ? payload : { ...payload, user_id: user }),
+        }
       );
+      if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+      const saved = await res.json();
 
-      if (alreadyExists) {
-        return previous.map(task =>
-          task.id === savedTask.id ? savedTask : task
-        );
-      }
-
-      return [...previous, savedTask];
-    });
+      setTasks(prev =>
+        isEdit
+          ? prev.map(t => (t.id === saved.id ? saved : t))
+          : [...prev, saved]
+      );
+    } catch (err) {
+      console.error(err);
+      alert('Could not save the task. Please try again.');
+    }
   };
-
+  
   // Close modal.
   const closeModal = () => {
     setIsModalOpen(false);

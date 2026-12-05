@@ -46,6 +46,26 @@ class TaskSchema(BaseModel):
     class Config:
         from_attributes = True
 
+class TaskCreate(BaseModel):
+    user_id: str
+    title: str
+    category: str = "Academic"
+    priority: str = "Medium"
+    due_date: Optional[str] = None
+    estimated_hours: int = 1
+    submission_link: Optional[str] = None
+    is_completed: bool = False
+
+
+class TaskUpdate(BaseModel):
+    title: Optional[str] = None
+    category: Optional[str] = None
+    priority: Optional[str] = None
+    due_date: Optional[str] = None
+    estimated_hours: Optional[int] = None
+    submission_link: Optional[str] = None
+    is_completed: Optional[bool] = None
+
 class PromptSchema(BaseModel):
     prompt: str
 
@@ -165,63 +185,54 @@ def get_monthly_study_stats(
         "daily_stats": days
     }
 # --- DB Endpoints ---
-@app.get("/api/tasks", response_model=List[TaskSchema])
-def get_tasks(db: Session = Depends(database.get_db)):
-    return db.query(models.Task).all()
+def get_owned_task(db: Session, task_id: int, user_id: str):
+    task = (
+        db.query(models.Task)
+        .filter(models.Task.id == task_id, models.Task.user_id == user_id)
+        .first()
+    )
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return task
 
-@app.post("/api/tasks")
-def create_task(task: TaskSchema, db: Session = Depends(database.get_db)):
+
+@app.get("/api/tasks", response_model=List[TaskSchema])
+def get_tasks(user_id: str, db: Session = Depends(database.get_db)):
+    return db.query(models.Task).filter(models.Task.user_id == user_id).all()
+
+
+@app.post("/api/tasks", response_model=TaskSchema)
+def create_task(task: TaskCreate, db: Session = Depends(database.get_db)):
     db_task = models.Task(**task.model_dump())
     db.add(db_task)
     db.commit()
     db.refresh(db_task)
     return db_task
-# --- task completion ---
-@app.put("/api/tasks/{task_id}")
-def toggle_task_completion(task_id: int, db: Session = Depends(database.get_db)):
-    task = db.query(models.Task).filter(models.Task.id == task_id).first()
-    if not task:
-        raise HTTPException(status_code=404, detail="Task not found")
-    
-    task.is_completed = not task.is_completed
+
+
+@app.patch("/api/tasks/{task_id}", response_model=TaskSchema)
+def update_task(
+    task_id: int,
+    updates: TaskUpdate,
+    user_id: str,
+    db: Session = Depends(database.get_db),
+):
+    task = get_owned_task(db, task_id, user_id)
+    for field, value in updates.model_dump(exclude_unset=True).items():
+        setattr(task, field, value)
     db.commit()
+    db.refresh(task)
     return task
 
-# --- AI Endpoint ---
-@app.post("/api/ai-parse")
-def parse_task_with_ai(payload: PromptSchema):
-    system_instruction = """
-    You are a task management assistant. Extract the task details from the user's prompt.
-    Return ONLY a JSON object with the following keys:
-    - title (string)
-    - category (string: strictly choose from "Academic", "Club", or "Personal")
-    - priority (string: strictly choose from "High", "Medium", or "Low")
-    - due_date (string: YYYY-MM-DD format, or null if not mentioned)
-    - estimated_hours (integer: guess based on task complexity if not mentioned, default 1)
-    """
-    if client is None:
-        raise HTTPException(
-            status_code=503,
-            detail="Gemini API key is not configured"
-        )
-    try:
-        response = client.models.generate_content(
-            model='gemini-3.8-flash',
-            contents=payload.prompt,
-            config=types.GenerateContentConfig(
-                system_instruction=system_instruction,
-                response_mime_type="application/json",
-                temperature=0.1
-            )
-        )
-        return json.loads(response.text)
-    except Exception as e:
-        print(f"API Error or High Demand: {e}")
-        # Fallback Mock Data so the frontend team is never blocked
-        return {
-            "title": f"Hardcoded Fallback: {payload.prompt[:20]}...",
-            "category": "Academic",
-            "priority": "High",
-            "due_date": "2026-11-06",
-            "estimated_hours": 2
-        }
+
+@app.delete("/api/tasks/{task_id}", status_code=204)
+def delete_task(task_id: int, user_id: str, db: Session = Depends(database.get_db)):
+    task = get_owned_task(db, task_id, user_id)
+    db.delete(task)
+    db.commit()
+
+
+@app.delete("/api/tasks", status_code=204)
+def clear_tasks(user_id: str, db: Session = Depends(database.get_db)):
+    db.query(models.Task).filter(models.Task.user_id == user_id).delete()
+    db.commit()
