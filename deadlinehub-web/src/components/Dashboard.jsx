@@ -1,8 +1,7 @@
 import ProductivityHeatmap from './ProductivityHeatmap';
 import ProductivityStats from './productivitystats';
-import DeadlineCalendar from './Calendar';
+import DeadlineCalendar from './calendar';
 import { useState, useEffect } from 'react';
-import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
 // Calendar heatmap requires some manual css tuning to look good, omitting complex heatmap logic for MVP to ensure it renders correctly on first try.
 
