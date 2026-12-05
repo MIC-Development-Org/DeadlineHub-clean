@@ -1,6 +1,6 @@
 
 import { useMemo } from 'react';
-import './productivityheatmap.css';
+import './ProductivityHeatmap.css';
 
 export default function ProductivityHeatmap({
   completionByDate = {}
