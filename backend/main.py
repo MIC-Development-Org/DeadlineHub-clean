@@ -10,7 +10,7 @@ from typing import List, Optional
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
-
+from datetime import datetime
 import models, database
 
 # Load environment variables (API Key)
@@ -42,6 +42,7 @@ class TaskSchema(BaseModel):
     estimated_hours: int = 1
     submission_link: Optional[str] = None
     is_completed: bool = False
+    completed_at: Optional[datetime] = None
 
     class Config:
         from_attributes = True
@@ -185,6 +186,25 @@ def toggle_task_completion(task_id: int, db: Session = Depends(database.get_db))
     
     task.is_completed = not task.is_completed
     db.commit()
+    return task
+
+# --- task completion ---
+@app.put("/api/tasks/{task_id}")
+def toggle_task_completion(task_id: int, db: Session = Depends(database.get_db)):
+    task = db.query(models.Task).filter(models.Task.id == task_id).first()
+
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found")
+
+    task.is_completed = not task.is_completed
+
+    if task.is_completed:
+        task.completed_at = datetime.now()
+    else:
+        task.completed_at = None
+
+    db.commit()
+    db.refresh(task)
     return task
 
 # --- AI Endpoint ---

@@ -14,7 +14,7 @@ class Task(Base):
     estimated_hours = Column(Integer, default=1)
     submission_link = Column(String, nullable=True)
     is_completed = Column(Boolean, default=False)
-
+    completed_at = Column(DateTime, nullable=True)
 
 class StudySession(Base):
     __tablename__ = "study_sessions"
