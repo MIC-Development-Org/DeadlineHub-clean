@@ -3,15 +3,15 @@ import ProductivityStats from './productivitystats';
 import DeadlineCalendar from './calendar';
 import { useState, useEffect } from 'react';
 import 'react-calendar/dist/Calendar.css';
-// Calendar heatmap requires some manual css tuning to look good, omitting complex heatmap logic for MVP to ensure it renders correctly on first try.
-
-const API = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+import { authFetch } from '../api';
 
 export default function Dashboard({ user }) {
   const [tasks, setTasks] = useState([]);
 
   useEffect(() => {
-    fetch(`${API}/api/tasks?user_id=${encodeURIComponent(user)}`)
+    if (!user) return;
+
+    authFetch('/api/tasks')
       .then(res => {
         if (!res.ok) throw new Error(`Request failed: ${res.status}`);
         return res.json();
@@ -41,6 +41,7 @@ export default function Dashboard({ user }) {
           <p className="mt-2 text-3xl font-bold text-blue-600">{totalHours}h</p>
         </div>
       </div>
+
       <ProductivityStats tasks={tasks} />
 
       <ProductivityHeatmap completionByDate={{}} />

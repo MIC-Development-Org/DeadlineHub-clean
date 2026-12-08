@@ -8,9 +8,7 @@ import {
   Trash2
 } from 'lucide-react';
 import TaskModal from './TaskModal';
-
-const API = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-const JSON_HEADERS = { 'Content-Type': 'application/json' };
+import { authFetch } from '../api';
 
 export default function TaskList({ user }) {
   const [tasks, setTasks] = useState([]);
@@ -19,12 +17,12 @@ export default function TaskList({ user }) {
   const [taskToEdit, setTaskToEdit] = useState(null);
   const [confirmAction, setConfirmAction] = useState(null);
 
-  const userQuery = `user_id=${encodeURIComponent(user)}`;
-
   // Load this user's tasks from the backend.
   useEffect(() => {
+    if (!user) return;
     let cancelled = false;
-    fetch(`${API}/api/tasks?${userQuery}`)
+
+    authFetch('/api/tasks')
       .then(res => {
         if (!res.ok) throw new Error(`Request failed: ${res.status}`);
         return res.json();
@@ -33,10 +31,11 @@ export default function TaskList({ user }) {
         if (!cancelled) setTasks(data);
       })
       .catch(err => console.error('Could not load tasks:', err));
+
     return () => {
       cancelled = true;
     };
-  }, [userQuery]);
+  }, [user]);
 
   // Toggle completion (optimistic update, rolled back on failure).
   const toggleTaskCompletion = async (taskId) => {
@@ -51,9 +50,8 @@ export default function TaskList({ user }) {
 
     setCompleted(next);
     try {
-      const res = await fetch(`${API}/api/tasks/${taskId}?${userQuery}`, {
+      const res = await authFetch(`/api/tasks/${taskId}`, {
         method: 'PATCH',
-        headers: JSON_HEADERS,
         body: JSON.stringify({ is_completed: next }),
       });
       if (!res.ok) throw new Error(`Request failed: ${res.status}`);
@@ -83,13 +81,13 @@ export default function TaskList({ user }) {
 
     try {
       if (action.type === 'single') {
-        const res = await fetch(`${API}/api/tasks/${action.taskId}?${userQuery}`, {
+        const res = await authFetch(`/api/tasks/${action.taskId}`, {
           method: 'DELETE',
         });
         if (!res.ok) throw new Error(`Request failed: ${res.status}`);
         setTasks(prev => prev.filter(t => t.id !== action.taskId));
       } else {
-        const res = await fetch(`${API}/api/tasks?${userQuery}`, {
+        const res = await authFetch('/api/tasks', {
           method: 'DELETE',
         });
         if (!res.ok) throw new Error(`Request failed: ${res.status}`);
@@ -130,12 +128,11 @@ export default function TaskList({ user }) {
     };
 
     try {
-      const res = await fetch(
-        isEdit ? `${API}/api/tasks/${id}?${userQuery}` : `${API}/api/tasks`,
+      const res = await authFetch(
+        isEdit ? `/api/tasks/${id}` : '/api/tasks',
         {
           method: isEdit ? 'PATCH' : 'POST',
-          headers: JSON_HEADERS,
-          body: JSON.stringify(isEdit ? payload : { ...payload, user_id: user }),
+          body: JSON.stringify(payload),
         }
       );
       if (!res.ok) throw new Error(`Request failed: ${res.status}`);
