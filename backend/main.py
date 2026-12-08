@@ -41,7 +41,7 @@ init_firebase()
 api_key = os.getenv("GEMINI_API_KEY")
 client = genai.Client(api_key=api_key) if api_key else None
 
-STORAGE_BACKEND = os.getenv("STORAGE_BACKEND", "sqlite")  # "sqlite" or "firestore"
+STORAGE_BACKEND = os.getenv("STORAGE_BACKEND", "sqlite").strip().lower()  # "sqlite" or "firestore"
 
 if STORAGE_BACKEND == "sqlite":
     models.Base.metadata.create_all(bind=database.engine)
@@ -67,6 +67,11 @@ def get_current_user(
         return decoded_token["uid"]
     except Exception:
         raise HTTPException(status_code=401, detail="Invalid or expired authentication token")
+
+
+@app.get("/")
+def root():
+    return {"status": "running", "storage": STORAGE_BACKEND}
 
 
 # --- Storage backends ---
@@ -182,6 +187,10 @@ class FirestoreStore:
 store = FirestoreStore() if STORAGE_BACKEND == "firestore" else SqlStore()
 
 
+def utc_now():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
 # --- Schemas ---
 class TaskSchema(BaseModel):
     id: str
@@ -192,6 +201,7 @@ class TaskSchema(BaseModel):
     estimated_hours: int = 1
     submission_link: Optional[str] = None
     is_completed: bool = False
+    completed_at: Optional[datetime] = None
 
 
 class TaskCreate(BaseModel):
@@ -304,7 +314,10 @@ def get_tasks(user_id: str = Depends(get_current_user)):
 
 @app.post("/api/tasks", response_model=TaskSchema)
 def create_task(task: TaskCreate, user_id: str = Depends(get_current_user)):
-    return store.create("tasks", {**task.model_dump(), "user_id": user_id})
+    data = {**task.model_dump(), "user_id": user_id, "completed_at": None}
+    if task.is_completed:
+        data["completed_at"] = utc_now()
+    return store.create("tasks", data)
 
 
 @app.patch("/api/tasks/{task_id}", response_model=TaskSchema)
@@ -313,7 +326,13 @@ def update_task(
     updates: TaskUpdate,
     user_id: str = Depends(get_current_user),
 ):
-    task = store.update("tasks", task_id, user_id, updates.model_dump(exclude_unset=True))
+    changes = updates.model_dump(exclude_unset=True)
+
+    # Record when a task was completed (cleared again if it is un-completed)
+    if "is_completed" in changes:
+        changes["completed_at"] = utc_now() if changes["is_completed"] else None
+
+    task = store.update("tasks", task_id, user_id, changes)
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
     return task
@@ -339,11 +358,11 @@ def parse_task_with_ai(
     system_instruction = """
     You are a task management assistant. Extract the task details from the user's prompt.
     Return ONLY a JSON object with the following keys:
-- title (string)
-- category (string: strictly choose from "Academic", "Club", or "Personal")
-- priority (string: strictly choose from "High", "Medium", or "Low")
-- due_date (string: YYYY-MM-DD format, or null if not mentioned)
-- estimated_hours (integer: guess based on task complexity if not mentioned, default 1)
+    - title (string)
+    - category (string: strictly choose from "Academic", "Club", or "Personal")
+    - priority (string: strictly choose from "High", "Medium", or "Low")
+    - due_date (string: YYYY-MM-DD format, or null if not mentioned)
+    - estimated_hours (integer: guess based on task complexity if not mentioned, default 1)
     """
     if client is None:
         raise HTTPException(
@@ -363,6 +382,7 @@ def parse_task_with_ai(
         return json.loads(response.text)
     except Exception as e:
         print(f"API Error or High Demand: {e}")
+        # Fallback Mock Data so the frontend team is never blocked
         return {
             "title": f"Hardcoded Fallback: {payload.prompt[:20]}...",
             "category": "Academic",
