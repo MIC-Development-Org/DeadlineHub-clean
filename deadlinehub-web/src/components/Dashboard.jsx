@@ -1,26 +1,32 @@
-
 import { useState, useEffect } from 'react';
 import ProductivityHeatmap from './ProductivityHeatmap';
 import ProductivityStats from './productivitystats';
-import DeadlineCalendar from './Calendar';
+import DeadlineCalendar from './calendar';
 import { Clock, BookOpen, CalendarDays } from 'lucide-react';
+import 'react-calendar/dist/Calendar.css';
+import { authFetch } from '../api';
 
 export default function Dashboard({ studySessions = [], user }) {
   const [tasks, setTasks] = useState([]);
 
   useEffect(() => {
-    fetch('http://localhost:8000/api/tasks')
-      .then(res => res.json())
+    if (!user) return;
+
+    authFetch('/api/tasks')
+      .then(res => {
+        if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+        return res.json();
+      })
       .then(data => setTasks(data))
-      .catch(error => console.error('Error loading tasks:', error));
-  }, []);
+      .catch(err => console.error('Error loading tasks:', err));
+  }, [user]);
 
   const [historicalSessions, setHistoricalSessions] = useState([]);
 
   useEffect(() => {
     if (!user) return;
 
-    fetch(`http://127.0.0.1:8000/api/study-sessions?user_id=${encodeURIComponent(user)}`)
+    authFetch('/api/study-sessions')
       .then(res => {
         if (!res.ok) throw new Error('Could not load study sessions');
         return res.json();
