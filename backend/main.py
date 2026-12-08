@@ -1,10 +1,14 @@
 import os
 import json
 from datetime import datetime, timezone
-from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
 from typing import List, Optional
+
+import firebase_admin
+from firebase_admin import auth as firebase_auth, credentials
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
@@ -13,6 +17,25 @@ import models, database
 
 # Load environment variables (API keys, storage settings)
 load_dotenv()
+
+
+def init_firebase():
+    if firebase_admin._apps:
+        return
+    raw = os.getenv("FIREBASE_CREDENTIALS_JSON")
+    project_id = os.getenv("FIREBASE_PROJECT_ID")
+    if raw:
+        cred = credentials.Certificate(json.loads(raw))
+        firebase_admin.initialize_app(cred)
+    elif os.getenv("GOOGLE_APPLICATION_CREDENTIALS"):
+        firebase_admin.initialize_app(credentials.ApplicationDefault())
+    elif project_id:
+        firebase_admin.initialize_app(options={"projectId": project_id})
+    else:
+        firebase_admin.initialize_app()
+
+
+init_firebase()
 
 # Initialize Gemini Client
 api_key = os.getenv("GEMINI_API_KEY")
@@ -32,6 +55,18 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+security = HTTPBearer()
+
+
+def get_current_user(
+    creds: HTTPAuthorizationCredentials = Depends(security),
+) -> str:
+    try:
+        decoded_token = firebase_auth.verify_id_token(creds.credentials)
+        return decoded_token["uid"]
+    except Exception:
+        raise HTTPException(status_code=401, detail="Invalid or expired authentication token")
 
 
 # --- Storage backends ---
@@ -92,17 +127,8 @@ class SqlStore:
 
 class FirestoreStore:
     def __init__(self):
-        import firebase_admin
-        from firebase_admin import credentials, firestore
-
-        if not firebase_admin._apps:
-            raw = os.getenv("FIREBASE_CREDENTIALS_JSON")
-            cred = (
-                credentials.Certificate(json.loads(raw))
-                if raw
-                else credentials.ApplicationDefault()  # uses GOOGLE_APPLICATION_CREDENTIALS
-            )
-            firebase_admin.initialize_app(cred)
+        from firebase_admin import firestore
+        init_firebase()
         self.db = firestore.client()
 
     @staticmethod
@@ -169,7 +195,6 @@ class TaskSchema(BaseModel):
 
 
 class TaskCreate(BaseModel):
-    user_id: str
     title: str
     category: str = "Academic"
     priority: str = "Medium"
@@ -194,7 +219,6 @@ class PromptSchema(BaseModel):
 
 
 class StudySessionCreate(BaseModel):
-    user_id: str
     session_type: str
     duration_seconds: int
     started_at: datetime
@@ -207,7 +231,10 @@ class StudySessionSchema(StudySessionCreate):
 
 # --- Study sessions ---
 @app.post("/api/study-sessions", response_model=StudySessionSchema)
-def create_study_session(session: StudySessionCreate):
+def create_study_session(
+    session: StudySessionCreate,
+    user_id: str = Depends(get_current_user),
+):
     if session.duration_seconds <= 0:
         raise HTTPException(status_code=400, detail="Duration must be positive")
 
@@ -221,7 +248,7 @@ def create_study_session(session: StudySessionCreate):
         completed_at = completed_at.astimezone(timezone.utc).replace(tzinfo=None)
 
     return store.create("study_sessions", {
-        "user_id": session.user_id,
+        "user_id": user_id,
         "session_type": session.session_type,
         "duration_seconds": session.duration_seconds,
         "started_at": started_at,
@@ -230,13 +257,17 @@ def create_study_session(session: StudySessionCreate):
 
 
 @app.get("/api/study-sessions", response_model=List[StudySessionSchema])
-def get_study_sessions(user_id: str):
+def get_study_sessions(user_id: str = Depends(get_current_user)):
     sessions = store.list("study_sessions", user_id)
     return sorted(sessions, key=lambda s: s["completed_at"], reverse=True)
 
 
 @app.get("/api/study-sessions/monthly")
-def get_monthly_study_stats(user_id: str, year: int, month: int):
+def get_monthly_study_stats(
+    year: int,
+    month: int,
+    user_id: str = Depends(get_current_user),
+):
     if month < 1 or month > 12:
         raise HTTPException(status_code=400, detail="Month must be between 1 and 12")
     if year < 2000 or year > 2100:
@@ -267,17 +298,21 @@ def get_monthly_study_stats(user_id: str, year: int, month: int):
 
 # --- Tasks ---
 @app.get("/api/tasks", response_model=List[TaskSchema])
-def get_tasks(user_id: str):
+def get_tasks(user_id: str = Depends(get_current_user)):
     return store.list("tasks", user_id)
 
 
 @app.post("/api/tasks", response_model=TaskSchema)
-def create_task(task: TaskCreate):
-    return store.create("tasks", task.model_dump())
+def create_task(task: TaskCreate, user_id: str = Depends(get_current_user)):
+    return store.create("tasks", {**task.model_dump(), "user_id": user_id})
 
 
 @app.patch("/api/tasks/{task_id}", response_model=TaskSchema)
-def update_task(task_id: str, updates: TaskUpdate, user_id: str):
+def update_task(
+    task_id: str,
+    updates: TaskUpdate,
+    user_id: str = Depends(get_current_user),
+):
     task = store.update("tasks", task_id, user_id, updates.model_dump(exclude_unset=True))
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
@@ -285,27 +320,30 @@ def update_task(task_id: str, updates: TaskUpdate, user_id: str):
 
 
 @app.delete("/api/tasks/{task_id}", status_code=204)
-def delete_task(task_id: str, user_id: str):
+def delete_task(task_id: str, user_id: str = Depends(get_current_user)):
     if not store.delete("tasks", task_id, user_id):
         raise HTTPException(status_code=404, detail="Task not found")
 
 
 @app.delete("/api/tasks", status_code=204)
-def clear_tasks(user_id: str):
+def clear_tasks(user_id: str = Depends(get_current_user)):
     store.delete_all("tasks", user_id)
 
 
 # --- AI Endpoint ---
 @app.post("/api/ai-parse")
-def parse_task_with_ai(payload: PromptSchema):
+def parse_task_with_ai(
+    payload: PromptSchema,
+    user_id: str = Depends(get_current_user),
+):
     system_instruction = """
     You are a task management assistant. Extract the task details from the user's prompt.
     Return ONLY a JSON object with the following keys:
-    - title (string)
-    - category (string: strictly choose from "Academic", "Club", or "Personal")
-    - priority (string: strictly choose from "High", "Medium", or "Low")
-    - due_date (string: YYYY-MM-DD format, or null if not mentioned)
-    - estimated_hours (integer: guess based on task complexity if not mentioned, default 1)
+- title (string)
+- category (string: strictly choose from "Academic", "Club", or "Personal")
+- priority (string: strictly choose from "High", "Medium", or "Low")
+- due_date (string: YYYY-MM-DD format, or null if not mentioned)
+- estimated_hours (integer: guess based on task complexity if not mentioned, default 1)
     """
     if client is None:
         raise HTTPException(
@@ -325,7 +363,6 @@ def parse_task_with_ai(payload: PromptSchema):
         return json.loads(response.text)
     except Exception as e:
         print(f"API Error or High Demand: {e}")
-        # Fallback Mock Data so the frontend team is never blocked
         return {
             "title": f"Hardcoded Fallback: {payload.prompt[:20]}...",
             "category": "Academic",
