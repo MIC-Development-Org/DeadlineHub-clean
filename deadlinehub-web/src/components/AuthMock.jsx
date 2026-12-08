@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import {
   CalendarDays,
@@ -15,8 +14,33 @@ import {
   Heart,
   HelpCircle
 } from 'lucide-react';
+import {
+  getAuth,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  updateProfile,
+  sendPasswordResetEmail,
+  setPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence,
+  signInWithPopup,
+  GoogleAuthProvider,
+} from 'firebase/auth';
 
-export default function AuthMock({ onLogin }) {
+const AUTH_ERRORS = {
+  'auth/invalid-credential': 'Incorrect email or password.',
+  'auth/invalid-login-credentials': 'Incorrect email or password.',
+  'auth/wrong-password': 'Incorrect email or password.',
+  'auth/user-not-found': 'Incorrect email or password.',
+  'auth/email-already-in-use': 'An account with this email already exists.',
+  'auth/weak-password': 'Password is too weak. Use at least 8 characters.',
+  'auth/invalid-email': 'Please enter a valid email address.',
+  'auth/too-many-requests': 'Too many attempts. Please try again later.',
+  'auth/network-request-failed': 'Network error. Check your connection.',
+  'auth/unauthorized-domain': 'This domain is not authorized in Firebase.',
+};
+
+export default function AuthMock() {
   const [isSignup, setIsSignup] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -26,10 +50,24 @@ export default function AuthMock({ onLogin }) {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const showAuthError = (err) => {
+    // Closing the Google popup is not an error worth showing.
+    if (
+      err.code === 'auth/popup-closed-by-user' ||
+      err.code === 'auth/cancelled-popup-request'
+    ) {
+      return;
+    }
+    setError(AUTH_ERRORS[err.code] || 'Something went wrong. Please try again.');
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setInfo('');
 
     if (!email.trim() || !password.trim()) {
       setError('Please fill in all required fields.');
@@ -37,7 +75,7 @@ export default function AuthMock({ onLogin }) {
     }
 
     if (isSignup && !name.trim()) {
-      setError('Please enter your full name.');
+      setError('Please enter your username.');
       return;
     }
 
@@ -51,20 +89,68 @@ export default function AuthMock({ onLogin }) {
       return;
     }
 
-    // Mock authentication: this does not verify real credentials.
-    const username = isSignup
-      ? name.trim()
-      : email.split('@')[0];
+    setLoading(true);
+    try {
+      const auth = getAuth();
+      await setPersistence(
+        auth,
+        rememberMe ? browserLocalPersistence : browserSessionPersistence
+      );
 
-    localStorage.setItem('user', username);
-    localStorage.setItem('userId', 'demo-user-123');
-
-    onLogin(username);
+      if (isSignup) {
+        const cred = await createUserWithEmailAndPassword(
+          auth,
+          email.trim(),
+          password
+        );
+        await updateProfile(cred.user, { displayName: name.trim() });
+      } else {
+        await signInWithEmailAndPassword(auth, email.trim(), password);
+      }
+      // Nothing else to do: App.jsx will notice the login and swap screens.
+    } catch (err) {
+      showAuthError(err);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const switchMode = () => {
+  const handleForgotPassword = async () => {
+    setError('');
+    setInfo('');
+
+    if (!email.trim()) {
+      setError('Enter your email above first, then click "Forgot password?".');
+      return;
+    }
+
+    try {
+      await sendPasswordResetEmail(getAuth(), email.trim());
+      setInfo('If an account exists for that email, a reset link is on its way.');
+    } catch (err) {
+      showAuthError(err);
+    }
+  };
+
+  const handleGoogle = async () => {
+    setError('');
+    setInfo('');
+    setLoading(true);
+    try {
+      const auth = getAuth();
+      await setPersistence(auth, browserLocalPersistence);
+      await signInWithPopup(auth, new GoogleAuthProvider());
+    } catch (err) {
+      showAuthError(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+    const switchMode = () => {
     setIsSignup(!isSignup);
     setError('');
+    setInfo('');
     setPassword('');
     setConfirmPassword('');
   };
@@ -317,7 +403,11 @@ export default function AuthMock({ onLogin }) {
                     />
                     Remember me
                   </label>
-                  <button type="button" className="text-[#493bb0] font-semibold">
+                  <button 
+                    type="button" 
+                    onClick={handleForgotPassword}
+                    className="text-[#493bb0] font-semibold"
+                  >
                     Forgot password?
                   </button>
                 </div>
@@ -330,16 +420,16 @@ export default function AuthMock({ onLogin }) {
                 </label>
               )}
 
-              {error && (
-                <p className="text-xs text-red-500">{error}</p>
-              )}
+              {error && <p className="text-xs text-red-500">{error}</p>}
+              {info && <p className="text-xs text-green-600">{info}</p>}
 
               <button
                 type="submit"
+                disabled={loading}
                 className="w-full bg-[#493bb0] hover:bg-[#392d91] text-white py-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition"
               >
-                {isSignup ? 'Create Account' : 'Log In'}
-                <ArrowRight size={14} />
+                {loading ? 'Please wait...' : isSignup ? 'Create Account' : 'Log In'}
+                {!loading && <ArrowRight size={14} />}
               </button>
             </form>
 
@@ -351,6 +441,8 @@ export default function AuthMock({ onLogin }) {
 
             <button
               type="button"
+              onClick={handleGoogle}
+              disabled={loading}
               className="w-full border border-gray-200 rounded-lg py-3 text-xs text-gray-600 hover:bg-gray-50 transition"
             >
               🌐 &nbsp; Continue with Google
