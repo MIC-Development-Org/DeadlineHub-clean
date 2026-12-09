@@ -1,6 +1,6 @@
 
 import { useMemo } from 'react';
-import './productivityheatmap.css';
+import './ProductivityHeatmap.css';
 
 export default function ProductivityHeatmap({
   completionByDate = {}
@@ -59,20 +59,27 @@ export default function ProductivityHeatmap({
     .reduce((sum, count) => sum + count, 0);
 
   return (
-    <section className="heatmap-container">
-      <h2>Productivity Activity</h2>
-      <p className="heatmap-subtitle">
-        Your daily task completion over the last 12 weeks.
-      </p>
+    <section className="heatmap-container" aria-labelledby="heatmap-heading">
+      <header className="heatmap-heading">
+        <h2 id="heatmap-heading">Productivity activity</h2>
+        <p className="heatmap-subtitle">
+          Your daily task completion over the last 12 weeks.
+        </p>
+      </header>
 
       <div className="heatmap-summary">
         <strong>{totalCompleted}</strong>
-        <span> recorded completed tasks</span>
+        <span>recorded completed tasks</span>
       </div>
 
-      <div className="heatmap-scroll">
+      <div
+        className="heatmap-scroll"
+        role="region"
+        aria-label="12-week task completion heatmap. Scroll horizontally to explore."
+        tabIndex={0}
+      >
         <div className="heatmap-grid">
-          <div className="heatmap-days">
+          <div className="heatmap-days" aria-hidden="true">
             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
               <span key={day}>{day}</span>
             ))}
@@ -89,6 +96,13 @@ export default function ProductivityHeatmap({
                         ? `heatmap-square ${getLevel(item.completed)}`
                         : 'heatmap-square heatmap-empty'
                     }
+                    role={item ? 'img' : undefined}
+                    aria-label={
+                      item
+                        ? `${item.completed} completed ${item.completed === 1 ? 'task' : 'tasks'} on ${item.date.toLocaleDateString('en-IN')}`
+                        : undefined
+                    }
+                    aria-hidden={item ? undefined : 'true'}
                     title={
                       item
                         ? `${item.completed} completed tasks on ${item.date.toLocaleDateString('en-IN')}`
@@ -102,12 +116,17 @@ export default function ProductivityHeatmap({
         </div>
       </div>
 
-      <div className="heatmap-legend">
+      <div
+        className="heatmap-legend"
+        role="group"
+        aria-label="Activity intensity scale"
+      >
         <span>Less</span>
         {[0, 1, 2, 3, 4].map(level => (
           <div
             key={level}
             className={`heatmap-square level-${level}`}
+            aria-hidden="true"
           />
         ))}
         <span>More</span>

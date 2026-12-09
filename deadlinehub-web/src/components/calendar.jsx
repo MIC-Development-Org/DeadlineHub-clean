@@ -46,11 +46,33 @@ export default function DeadlineCalendar({ tasks = [] }) {
   };
 
   return (
-    <div className="deadline-calendar-container">
-      <h2>Deadline Calendar</h2>
-      <p className="calendar-subtitle">
-        Keep track of your upcoming deadlines.
-      </p>
+    <section
+      className="deadline-calendar-container"
+      aria-labelledby="deadline-calendar-heading"
+    >
+      <header className="calendar-heading">
+        <div>
+          <h2 id="deadline-calendar-heading">Deadline calendar</h2>
+          <p className="calendar-subtitle">
+            Keep track of your upcoming deadlines.
+          </p>
+        </div>
+
+        <div className="calendar-legend" role="group" aria-label="Deadline status">
+          <span>
+            <i className="calendar-legend-mark overdue" aria-hidden="true" />
+            Overdue
+          </span>
+          <span>
+            <i className="calendar-legend-mark upcoming" aria-hidden="true" />
+            Upcoming
+          </span>
+          <span>
+            <i className="calendar-legend-mark completed" aria-hidden="true" />
+            Completed
+          </span>
+        </div>
+      </header>
 
       <div className="calendar-layout">
         <div className="calendar-card">
@@ -59,42 +81,46 @@ export default function DeadlineCalendar({ tasks = [] }) {
             value={selectedDate}
             tileClassName={getDateClass}
           />
-
-          <div className="calendar-legend">
-            <span>🔴 Overdue</span>
-            <span>🟡 Upcoming</span>
-            <span>🟢 Completed</span>
-          </div>
         </div>
 
-        <div className="calendar-tasks">
+        <aside
+          className="calendar-tasks"
+          aria-label="Tasks for the selected date"
+          aria-live="polite"
+        >
           <h3>Tasks for this day</h3>
 
           <p className="selected-date">
-            {selectedDate.toLocaleDateString('en-IN', {
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric'
-            })}
+            <time dateTime={selectedDateString}>
+              {selectedDate.toLocaleDateString('en-IN', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+              })}
+            </time>
           </p>
 
           {selectedTasks.length > 0 ? (
-            selectedTasks.map((task) => (
-              <div className="calendar-task" key={task.id}>
-                <strong>{task.title}</strong>
-                <p>{task.category}</p>
-                <span>
-                  {task.is_completed ? 'Completed' : 'Pending'}
-                </span>
-              </div>
-            ))
+            <div className="calendar-task-list">
+              {selectedTasks.map((task) => (
+                <article className="calendar-task" key={task.id}>
+                  <strong>{task.title}</strong>
+                  <p>{task.category}</p>
+                  <span
+                    className={`calendar-task-status ${task.is_completed ? 'completed' : 'pending'}`}
+                  >
+                    {task.is_completed ? 'Completed' : 'Pending'}
+                  </span>
+                </article>
+              ))}
+            </div>
           ) : (
             <p className="no-calendar-tasks">
               No tasks due on this date.
             </p>
           )}
-        </div>
+        </aside>
       </div>
-    </div>
+    </section>
   );
 }

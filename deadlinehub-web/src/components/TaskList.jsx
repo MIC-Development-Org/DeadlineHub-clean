@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import {
   ExternalLink,
@@ -6,72 +5,147 @@ import {
   Circle,
   Plus,
   Pencil,
-  Trash2
+  Trash2,
+  CalendarDays,
+  Clock,
+  ClipboardList,
 } from 'lucide-react';
 import TaskModal from './TaskModal';
+import { authFetch } from '../api';
 
-export default function TaskList() {
-  // Load tasks from localStorage when the component starts.
-  const [tasks, setTasks] = useState(() => {
-    try {
-      const savedTasks = localStorage.getItem('deadlinehub_tasks');
-      return savedTasks ? JSON.parse(savedTasks) : [];
-    } catch {
-      return [];
-    }
+const categories = ['All', 'Academic', 'Club', 'Personal'];
+
+const categoryStyles = {
+  Academic: 'text-cat-academic',
+  Club: 'text-cat-club',
+  Personal: 'text-cat-personal',
+};
+
+const priorityStyles = {
+  High: 'text-status-danger',
+  Medium: 'text-status-warning',
+  Low: 'text-status-success',
+};
+
+function getDueDateDetails(dueDate, isCompleted) {
+  if (!dueDate) return null;
+
+  const date = new Date(`${dueDate}T00:00:00`);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const daysUntil = Math.round((date - today) / 86400000);
+  const formattedDate = date.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
   });
 
+  if (isCompleted || daysUntil > 7) {
+    return { label: `Due ${formattedDate}`, tone: 'default' };
+  }
+
+  if (daysUntil < 0) {
+    return { label: `Overdue · ${formattedDate}`, tone: 'overdue' };
+  }
+
+  if (daysUntil === 0) {
+    return { label: 'Due today', tone: 'upcoming' };
+  }
+
+  if (daysUntil === 1) {
+    return { label: 'Due tomorrow', tone: 'upcoming' };
+  }
+
+  return { label: `Due in ${daysUntil} days`, tone: 'upcoming' };
+}
+
+export default function TaskList({ user }) {
+  const [tasks, setTasks] = useState([]);
   const [filter, setFilter] = useState('All');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [taskToEdit, setTaskToEdit] = useState(null);
   const [confirmAction, setConfirmAction] = useState(null);
 
-  // Automatically save tasks whenever they change.
+  // Load this user's tasks from the backend.
   useEffect(() => {
-    localStorage.setItem('deadlinehub_tasks', JSON.stringify(tasks));
-  }, [tasks]);
+    if (!user) return;
+    let cancelled = false;
 
-  // Toggle task completion.
-  const toggleTaskCompletion = (taskId) => {
-    setTasks(previous =>
-      previous.map(task =>
-        task.id === taskId
-          ? { ...task, is_completed: !task.is_completed }
-          : task
-      )
-    );
+    authFetch('/api/tasks')
+      .then(res => {
+        if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+        return res.json();
+      })
+      .then(data => {
+        if (!cancelled) setTasks(data);
+      })
+      .catch(err => console.error('Could not load tasks:', err));
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  // Toggle completion (optimistic update, rolled back on failure).
+  const toggleTaskCompletion = async (taskId) => {
+    const task = tasks.find(t => t.id === taskId);
+    if (!task) return;
+    const next = !task.is_completed;
+
+    const setCompleted = (value) =>
+      setTasks(prev =>
+        prev.map(t => (t.id === taskId ? { ...t, is_completed: value } : t))
+      );
+
+    setCompleted(next);
+    try {
+      const res = await authFetch(`/api/tasks/${taskId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ is_completed: next }),
+      });
+      if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+    } catch (err) {
+      console.error(err);
+      setCompleted(!next);
+      alert('Could not update the task. Please try again.');
+    }
   };
 
   // Request confirmation before deleting an individual task.
   const deleteTask = (taskId) => {
-    setConfirmAction({
-      type: 'single',
-      taskId
-    });
+    setConfirmAction({ type: 'single', taskId });
   };
 
   // Request confirmation before clearing all tasks.
   const clearAllTasks = () => {
     if (tasks.length === 0) return;
-
-    setConfirmAction({
-      type: 'all'
-    });
+    setConfirmAction({ type: 'all' });
   };
 
-  // Perform the confirmed deletion.
-  const handleConfirmDelete = () => {
-    if (confirmAction?.type === 'single') {
-      setTasks(previous =>
-        previous.filter(task => task.id !== confirmAction.taskId)
-      );
-    }
-
-    if (confirmAction?.type === 'all') {
-      setTasks([]);
-    }
-
+  // Perform the confirmed deletion on the backend, then update the UI.
+  const handleConfirmDelete = async () => {
+    const action = confirmAction;
     setConfirmAction(null);
+    if (!action) return;
+
+    try {
+      if (action.type === 'single') {
+        const res = await authFetch(`/api/tasks/${action.taskId}`, {
+          method: 'DELETE',
+        });
+        if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+        setTasks(prev => prev.filter(t => t.id !== action.taskId));
+      } else {
+        const res = await authFetch('/api/tasks', {
+          method: 'DELETE',
+        });
+        if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+        setTasks([]);
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Could not delete. Please try again.');
+    }
   };
 
   // Open modal for creating a task.
@@ -86,23 +160,44 @@ export default function TaskList() {
     setIsModalOpen(true);
   };
 
-  // Add a new task or update an existing task.
-  const handleTaskSaved = (savedTask) => {
-    setTasks(previous => {
-      const alreadyExists = previous.some(
-        task => task.id === savedTask.id
+  // Create or update on the backend. Any id the modal generates
+  // locally is ignored for new tasks.
+  const handleTaskSaved = async (formTask) => {
+    const { id, ...fields } = formTask;
+    const isEdit = id !== undefined && tasks.some(t => t.id === id);
+
+    const payload = {
+      title: fields.title,
+      category: fields.category || 'Academic',
+      priority: fields.priority || 'Medium',
+      due_date: fields.due_date || null,
+      estimated_hours: Number(fields.estimated_hours) || 1,
+      submission_link: fields.submission_link || null,
+      is_completed: Boolean(fields.is_completed),
+    };
+
+    try {
+      const res = await authFetch(
+        isEdit ? `/api/tasks/${id}` : '/api/tasks',
+        {
+          method: isEdit ? 'PATCH' : 'POST',
+          body: JSON.stringify(payload),
+        }
       );
+      if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+      const saved = await res.json();
 
-      if (alreadyExists) {
-        return previous.map(task =>
-          task.id === savedTask.id ? savedTask : task
-        );
-      }
-
-      return [...previous, savedTask];
-    });
+      setTasks(prev =>
+        isEdit
+          ? prev.map(t => (t.id === saved.id ? saved : t))
+          : [...prev, saved]
+      );
+    } catch (err) {
+      console.error(err);
+      alert('Could not save the task. Please try again.');
+    }
   };
-
+  
   // Close modal.
   const closeModal = () => {
     setIsModalOpen(false);
@@ -136,177 +231,269 @@ export default function TaskList() {
   });
 
   return (
-    <div className="mx-auto max-w-4xl p-6">
-
-      {/* Header */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+      <header className="mb-8 flex flex-col gap-6 border-b border-line-strong pb-7 sm:mb-10 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-gray-800">
-            My Tasks
-          </h2>
-          <p className="mt-1 text-sm text-gray-500">
-            Keep track of everything you need to get done.
+          <h1 className="dh-display text-5xl text-ink-primary sm:text-6xl">
+            Tasks
+          </h1>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-ink-secondary sm:text-base">
+            Keep coursework, club plans and personal deadlines moving forward.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
           <button
+            type="button"
             onClick={clearAllTasks}
             disabled={tasks.length === 0}
-            className="rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
+            className="dh-button dh-button--secondary border-status-danger text-status-danger hover:bg-status-danger-bg"
           >
             Clear All Tasks
           </button>
 
           <button
+            type="button"
             onClick={openAddModal}
-            className="flex items-center gap-2 rounded-lg bg-[#493bb0] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#392d91]"
+            className="dh-button dh-button--primary"
           >
-            <Plus className="h-5 w-5" />
+            <Plus aria-hidden="true" className="h-5 w-5" />
             Add Task
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Category Filters */}
-      <div className="mb-6 flex flex-wrap gap-2">
-        {['All', 'Academic', 'Club', 'Personal'].map(category => (
-          <button
-            key={category}
-            onClick={() => setFilter(category)}
-            className={`rounded-full px-4 py-2 text-sm font-medium transition ${
-              filter === category
-                ? 'bg-[#493bb0] text-white'
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-            }`}
-          >
-            {category}
-          </button>
-        ))}
-      </div>
+      <section aria-label="Task categories" className="mb-7">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+          <h2 className="text-sm font-semibold text-ink-primary">
+            Filter by category
+          </h2>
+          <p className="font-mono text-[11px] text-ink-secondary">
+            Sorted by priority, then earliest deadline
+          </p>
+        </div>
+        <div
+          role="group"
+          aria-label="Filter tasks by category"
+          className="flex w-full gap-3 overflow-x-auto border-b border-line-strong sm:w-fit sm:gap-5"
+        >
+          {categories.map(category => (
+            <button
+              key={category}
+              type="button"
+              onClick={() => setFilter(category)}
+              aria-pressed={filter === category}
+              className={`min-h-11 shrink-0 border-b-2 px-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-text ${
+                filter === category
+                  ? 'border-accent text-accent-text'
+                  : 'border-transparent text-ink-secondary hover:text-ink-primary'
+              }`}
+            >
+              {category}
+            </button>
+          ))}
+        </div>
+      </section>
 
-      {/* Task Cards */}
-      <div className="space-y-3">
-        {filteredTasks.map(task => (
-          <div
-            key={task.id}
-            className="flex items-center justify-between gap-3 rounded-xl border border-gray-100 bg-white p-4 shadow-sm transition hover:shadow-md"
-          >
-            <div className="flex min-w-0 items-center gap-4">
-
-              {/* Completion Button */}
-              <button
-                onClick={() => toggleTaskCompletion(task.id)}
-                className="shrink-0 text-gray-400 transition hover:text-green-600"
-                aria-label={
+      <section aria-label="Tasks">
+        {filteredTasks.length > 0 ? (
+          <div>
+            <div
+              aria-hidden="true"
+              className="hidden grid-cols-[8.5rem_minmax(0,1fr)_auto] gap-x-6 border-y border-line-subtle py-2 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted lg:grid"
+            >
+              <span>Deadline</span>
+              <span>Task</span>
+              <span className="pr-5">Actions</span>
+            </div>
+            <div className="border-b border-line-subtle">
+              {filteredTasks.map(task => {
+                const dueDate = getDueDateDetails(
+                  task.due_date,
                   task.is_completed
-                    ? 'Mark task incomplete'
-                    : 'Mark task complete'
-                }
-              >
-                {task.is_completed ? (
-                  <CheckCircle className="h-6 w-6 text-green-600" />
-                ) : (
-                  <Circle className="h-6 w-6" />
-                )}
-              </button>
+                );
+                const dueDateStyles = {
+                  overdue: 'text-status-danger',
+                  upcoming: 'text-status-warning',
+                  default: 'text-ink-secondary',
+                };
+                const dueDateStyle = task.is_completed
+                  ? 'text-ink-muted'
+                  : dueDateStyles[dueDate?.tone || 'default'];
 
-              {/* Task Details */}
-              <div className="min-w-0">
-                <h4
-                  className={`truncate font-semibold ${
-                    task.is_completed
-                      ? 'text-gray-400 line-through'
-                      : 'text-gray-800'
-                  }`}
-                >
-                  {task.title}
-                </h4>
-
-                <div className="mt-2 flex flex-wrap gap-2 text-xs text-gray-500">
-                  <span className="rounded-md bg-gray-100 px-2 py-1">
-                    {task.category}
-                  </span>
-
-                  <span
-                    className={`rounded-md px-2 py-1 ${
-                      task.priority === 'High'
-                        ? 'bg-red-100 text-red-700'
-                        : task.priority === 'Medium'
-                          ? 'bg-yellow-100 text-yellow-700'
-                          : 'bg-green-100 text-green-700'
-                    }`}
+                return (
+                  <article
+                    key={task.id}
+                    className="grid gap-x-6 gap-y-3 border-t border-line-subtle py-5 lg:grid-cols-[8.5rem_minmax(0,1fr)_auto] lg:items-start lg:py-6"
                   >
-                    {task.priority} Priority
-                  </span>
+                    <div className="flex items-center justify-between gap-3 lg:row-span-2 lg:block">
+                      <span
+                        className={`inline-flex items-center gap-2 font-mono text-xs leading-relaxed tabular-nums ${dueDateStyle}`}
+                      >
+                        <CalendarDays
+                          aria-hidden="true"
+                          className="h-4 w-4 shrink-0"
+                        />
+                        {dueDate?.label || 'No deadline'}
+                      </span>
+                      {task.is_completed && (
+                        <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-status-success lg:mt-2 lg:block">
+                          Completed
+                        </span>
+                      )}
+                    </div>
 
-                  {task.due_date && (
-                    <span className="rounded-md bg-purple-50 px-2 py-1 text-purple-700">
-                      Due: {new Date(
-                        `${task.due_date}T00:00:00`
-                      ).toLocaleDateString('en-GB')}
-                    </span>
-                  )}
+                    <div className="flex min-w-0 items-start gap-3 lg:col-start-2">
+                      <button
+                        type="button"
+                        onClick={() => toggleTaskCompletion(task.id)}
+                        aria-pressed={Boolean(task.is_completed)}
+                        className="dh-icon-button h-11 min-w-11 w-11 shrink-0 text-ink-muted hover:bg-status-success-bg hover:text-status-success"
+                        aria-label={
+                          task.is_completed
+                            ? `Mark ${task.title} incomplete`
+                            : `Mark ${task.title} complete`
+                        }
+                      >
+                        {task.is_completed ? (
+                          <CheckCircle
+                            aria-hidden="true"
+                            className="h-6 w-6 text-status-success"
+                          />
+                        ) : (
+                          <Circle aria-hidden="true" className="h-6 w-6" />
+                        )}
+                      </button>
 
-                  <span className="rounded-md bg-gray-50 px-2 py-1">
-                    {task.estimated_hours || 1} hr(s)
-                  </span>
-                </div>
+                      <div className="min-w-0 flex-1 pt-1">
+                        <h3
+                          className={`break-words text-base font-semibold leading-6 sm:text-lg ${
+                            task.is_completed
+                              ? 'text-ink-muted line-through'
+                              : 'text-ink-primary'
+                          }`}
+                        >
+                          {task.title}
+                        </h3>
+                        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+                          <span
+                            className={`inline-flex items-center gap-2 text-xs font-semibold ${categoryStyles[task.category] || 'text-ink-secondary'}`}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="h-2 w-2 bg-current"
+                            />
+                            {task.category}
+                          </span>
+                          <span
+                            className={`inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.04em] ${priorityStyles[task.priority] || 'text-ink-secondary'}`}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="h-1.5 w-1.5 rounded-full bg-current"
+                            />
+                            {task.priority} priority
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pl-14 lg:col-start-2 lg:pl-0">
+                      <span className="inline-flex items-center gap-2 font-mono text-xs tabular-nums text-ink-secondary">
+                        <Clock
+                          aria-hidden="true"
+                          className="h-4 w-4 shrink-0"
+                        />
+                        {task.estimated_hours || 1} hr
+                      </span>
+                      {task.submission_link && (
+                        <a
+                          href={task.submission_link}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-accent-text underline-offset-4 transition hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text"
+                          aria-label={`Open submission link for ${task.title}`}
+                        >
+                          <ExternalLink
+                            aria-hidden="true"
+                            className="h-4 w-4 shrink-0"
+                          />
+                          Submission link
+                        </a>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-end gap-1 border-t border-line-subtle pt-2 lg:col-start-3 lg:row-span-2 lg:border-t-0 lg:pt-0">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(task)}
+                        className="dh-icon-button h-11 min-w-11 w-11 hover:bg-accent-soft hover:text-accent-text"
+                        aria-label={`Edit ${task.title}`}
+                        title="Edit task"
+                      >
+                        <Pencil aria-hidden="true" className="h-4 w-4" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => deleteTask(task.id)}
+                        className="dh-icon-button h-11 min-w-11 w-11 hover:bg-status-danger-bg hover:text-status-danger"
+                        aria-label={`Delete ${task.title}`}
+                        title="Delete task"
+                      >
+                        <Trash2 aria-hidden="true" className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <div className="border-y border-line-strong py-12 sm:py-16">
+            <div className="flex items-start gap-4">
+              <ClipboardList
+                aria-hidden="true"
+                className="mt-1 h-7 w-7 shrink-0 text-accent-text"
+              />
+              <div>
+                <h3 className="dh-display text-3xl text-ink-primary">
+                  {tasks.length === 0
+                    ? 'No tasks yet'
+                    : `No ${filter.toLowerCase()} tasks`}
+                </h3>
+                <p className="mt-3 max-w-md text-sm leading-6 text-ink-secondary">
+                  {tasks.length === 0
+                    ? 'Add your next deadline or to-do and keep everything in one place.'
+                    : 'Try another category to see more of your tasks.'}
+                </p>
+                {tasks.length === 0 ? (
+                  <button
+                    type="button"
+                    onClick={openAddModal}
+                    className="dh-button dh-button--primary mt-5"
+                  >
+                    <Plus aria-hidden="true" className="h-5 w-5" />
+                    Add your first task
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setFilter('All')}
+                    className="dh-button dh-button--quiet mt-5"
+                  >
+                    View all tasks
+                  </button>
+                )}
               </div>
             </div>
-
-            {/* Task Actions */}
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                onClick={() => openEditModal(task)}
-                className="rounded-lg p-2 text-gray-400 transition hover:bg-purple-50 hover:text-[#493bb0]"
-                aria-label={`Edit ${task.title}`}
-                title="Edit task"
-              >
-                <Pencil className="h-4 w-4" />
-              </button>
-
-              <button
-                onClick={() => deleteTask(task.id)}
-                className="rounded-lg p-2 text-gray-400 transition hover:bg-red-50 hover:text-red-600"
-                aria-label={`Delete ${task.title}`}
-                title="Delete task"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-
-              {task.submission_link && (
-                <a
-                  href={task.submission_link}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="rounded-lg p-2 text-gray-400 transition hover:bg-blue-50 hover:text-blue-600"
-                  aria-label="Open submission link"
-                  title="Open submission link"
-                >
-                  <ExternalLink className="h-5 w-5" />
-                </a>
-              )}
-            </div>
-          </div>
-        ))}
-
-        {filteredTasks.length === 0 && (
-          <div className="rounded-xl border border-dashed border-gray-200 py-12 text-center">
-            <p className="font-medium text-gray-600">
-              No tasks found.
-            </p>
-            <p className="mt-1 text-sm text-gray-400">
-              Add a task to get started!
-            </p>
           </div>
         )}
-      </div>
+      </section>
 
-      {/* Custom Delete Confirmation Popup */}
       {confirmAction && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-4"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) {
               setConfirmAction(null);
@@ -317,55 +504,63 @@ export default function TaskList() {
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="delete-dialog-title"
-            className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl"
+            aria-describedby="delete-dialog-description"
+            className="w-full max-w-md border border-line-strong bg-surface p-6 sm:p-8"
           >
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-red-100">
-              <Trash2 className="h-6 w-6 text-red-600" />
-            </div>
+            <Trash2
+              aria-hidden="true"
+              className="mb-5 h-6 w-6 text-status-danger"
+            />
 
             <h3
               id="delete-dialog-title"
-              className="text-xl font-bold text-gray-800"
+              className="dh-display text-3xl text-ink-primary"
             >
               {confirmAction.type === 'all'
                 ? 'Clear All Tasks?'
                 : 'Delete Task?'}
             </h3>
 
-            <p className="mt-2 text-sm leading-relaxed text-gray-500">
+            <p
+              id="delete-dialog-description"
+              className="mt-3 max-w-prose text-sm leading-relaxed text-ink-secondary"
+            >
               {confirmAction.type === 'all'
                 ? 'Are you sure you want to delete all your tasks? This action cannot be undone.'
                 : 'Are you sure you want to delete this task? This action cannot be undone.'}
             </p>
 
-            <div className="mt-6 flex justify-end gap-3">
+            <div className="mt-7 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button
+                type="button"
                 onClick={() => setConfirmAction(null)}
-                className="rounded-lg px-4 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-gray-100"
+                className="dh-button dh-button--quiet"
               >
                 Cancel
               </button>
 
               <button
+                type="button"
                 onClick={handleConfirmDelete}
-                className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700"
+                className="dh-button dh-button--primary bg-status-danger text-accent-fg hover:opacity-90"
               >
                 {confirmAction.type === 'all'
-                  ? 'Clear All'
-                  : 'Delete'}
+                  ? 'Clear All Tasks'
+                  : 'Delete Task'}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Create / Edit Modal */}
-      <TaskModal
-        isOpen={isModalOpen}
-        onClose={closeModal}
-        onTaskSaved={handleTaskSaved}
-        taskToEdit={taskToEdit}
-      />
+      {isModalOpen && (
+        <TaskModal
+          isOpen={isModalOpen}
+          onClose={closeModal}
+          onTaskSaved={handleTaskSaved}
+          taskToEdit={taskToEdit}
+        />
+      )}
     </div>
   );
 }
