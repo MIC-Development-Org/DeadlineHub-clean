@@ -58,74 +58,69 @@ export default function ProductivityHeatmap({
     .reduce((sum, count) => sum + count, 0);
 
   return (
-    <section className="heatmap-container" aria-labelledby="heatmap-heading">
-      <header className="heatmap-heading">
-        <h2 id="heatmap-heading">Productivity activity</h2>
-        <p className="heatmap-subtitle">
-          Your daily task completion over the last 12 weeks.
-        </p>
-      </header>
+    <section className="bg-white rounded-xl border shadow-sm p-6 mb-8">
+      <div className="flex flex-wrap justify-between items-start gap-4 mb-6">
+        <div>
+          <h2 className="text-xl font-bold text-gray-800">
+            Productivity Activity
+          </h2>
+          <p className="text-sm text-gray-500 mt-1">
+            Daily task completions over the last 12 weeks.
+          </p>
+        </div>
 
-      <div className="heatmap-summary">
-        <strong>{totalCompleted}</strong>
-        <span>recorded completed tasks</span>
-      </div>
-
-      <div
-        className="heatmap-scroll"
-        role="region"
-        aria-label="12-week task completion heatmap. Scroll horizontally to explore."
-        tabIndex={0}
-      >
-        <div className="heatmap-grid">
-          <div className="heatmap-days" aria-hidden="true">
-            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
-              <span key={day}>{day}</span>
-            ))}
-          </div>
-
-          <div className="heatmap-weeks">
-            {weeks.map((week, weekIndex) => (
-              <div className="heatmap-week" key={weekIndex}>
-                {week.map((item, dayIndex) => (
-                  <div
-                    key={dayIndex}
-                    className={
-                      item
-                        ? `heatmap-square ${getLevel(item.completed)}`
-                        : 'heatmap-square heatmap-empty'
-                    }
-                    role={item ? 'img' : undefined}
-                    aria-label={
-                      item
-                        ? `${item.completed} completed ${item.completed === 1 ? 'task' : 'tasks'} on ${item.date.toLocaleDateString('en-IN')}`
-                        : undefined
-                    }
-                    aria-hidden={item ? undefined : 'true'}
-                    title={
-                      item
-                        ? `${item.completed} completed tasks on ${item.date.toLocaleDateString('en-IN')}`
-                        : ''
-                    }
-                  />
-                ))}
-              </div>
-            ))}
-          </div>
+        <div className="text-right">
+          <p className="text-3xl font-bold text-green-600">
+            {totalCompleted}
+          </p>
+          <p className="text-xs text-gray-500">
+            Total completed tasks
+          </p>
         </div>
       </div>
 
-      <div
-        className="heatmap-legend"
-        role="group"
-        aria-label="Activity intensity scale"
-      >
-        <span>Less</span>
-        {[0, 1, 2, 3, 4].map(level => (
-          <div
-            key={level}
-            className={`heatmap-square level-${level}`}
-            aria-hidden="true"
+      <div className="w-full overflow-x-auto">
+        <svg
+          viewBox={`0 0 ${chartWidth} ${chartHeight}`}
+          className="w-full min-w-[600px]"
+          role="group"
+          aria-label="Interactive daily task completion line graph"
+        >
+          {[0, 1, 2, 3, 4].map(level => {
+            const y = paddingTop + (graphHeight / 4) * level;
+
+            return (
+              <g key={level}>
+                <line
+                  x1={paddingLeft}
+                  y1={y}
+                  x2={chartWidth - paddingRight}
+                  y2={y}
+                  stroke="#e5e7eb"
+                  strokeDasharray="4 4"
+                />
+                <text
+                  x={paddingLeft - 10}
+                  y={y + 4}
+                  textAnchor="end"
+                  fontSize="11"
+                  fill="#6b7280"
+                >
+                  {Math.round(maxCompleted * (4 - level) / 4)}
+                </text>
+              </g>
+            );
+          })}
+
+          <polyline
+            points={points.map(point =>
+              `${point.x},${point.y}`
+            ).join(' ')}
+            fill="none"
+            stroke="#16a34a"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           />
         ))}
         <span>More</span>
