@@ -5,59 +5,10 @@ import {
   Circle,
   Plus,
   Pencil,
-  Trash2,
-  CalendarDays,
-  Clock,
-  ClipboardList,
+  Trash2
 } from 'lucide-react';
 import TaskModal from './TaskModal';
 import { authFetch } from '../api';
-
-const categories = ['All', 'Academic', 'Club', 'Personal'];
-
-const categoryStyles = {
-  Academic: 'text-cat-academic',
-  Club: 'text-cat-club',
-  Personal: 'text-cat-personal',
-};
-
-const priorityStyles = {
-  High: 'text-status-danger',
-  Medium: 'text-status-warning',
-  Low: 'text-status-success',
-};
-
-function getDueDateDetails(dueDate, isCompleted) {
-  if (!dueDate) return null;
-
-  const date = new Date(`${dueDate}T00:00:00`);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const daysUntil = Math.round((date - today) / 86400000);
-  const formattedDate = date.toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-
-  if (isCompleted || daysUntil > 7) {
-    return { label: `Due ${formattedDate}`, tone: 'default' };
-  }
-
-  if (daysUntil < 0) {
-    return { label: `Overdue · ${formattedDate}`, tone: 'overdue' };
-  }
-
-  if (daysUntil === 0) {
-    return { label: 'Due today', tone: 'upcoming' };
-  }
-
-  if (daysUntil === 1) {
-    return { label: 'Due tomorrow', tone: 'upcoming' };
-  }
-
-  return { label: `Due in ${daysUntil} days`, tone: 'upcoming' };
-}
 
 export default function TaskList({ user }) {
   const [tasks, setTasks] = useState([]);
@@ -231,269 +182,177 @@ export default function TaskList({ user }) {
   });
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-      <header className="mb-8 flex flex-col gap-6 border-b border-line-strong pb-7 sm:mb-10 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mx-auto max-w-4xl p-6">
+
+      {/* Header */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="dh-display text-5xl text-ink-primary sm:text-6xl">
-            Tasks
-          </h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-ink-secondary sm:text-base">
-            Keep coursework, club plans and personal deadlines moving forward.
+          <h2 className="text-2xl font-bold text-gray-800">
+            My Tasks
+          </h2>
+          <p className="mt-1 text-sm text-gray-500">
+            Keep track of everything you need to get done.
           </p>
         </div>
 
-        <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
+        <div className="flex flex-wrap items-center gap-2">
           <button
-            type="button"
             onClick={clearAllTasks}
             disabled={tasks.length === 0}
-            className="dh-button dh-button--secondary border-status-danger text-status-danger hover:bg-status-danger-bg"
+            className="rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Clear All Tasks
           </button>
 
           <button
-            type="button"
             onClick={openAddModal}
-            className="dh-button dh-button--primary"
+            className="flex items-center gap-2 rounded-lg bg-[#493bb0] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#392d91]"
           >
-            <Plus aria-hidden="true" className="h-5 w-5" />
+            <Plus className="h-5 w-5" />
             Add Task
           </button>
         </div>
-      </header>
+      </div>
 
-      <section aria-label="Task categories" className="mb-7">
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-          <h2 className="text-sm font-semibold text-ink-primary">
-            Filter by category
-          </h2>
-          <p className="font-mono text-[11px] text-ink-secondary">
-            Sorted by priority, then earliest deadline
-          </p>
-        </div>
-        <div
-          role="group"
-          aria-label="Filter tasks by category"
-          className="flex w-full gap-3 overflow-x-auto border-b border-line-strong sm:w-fit sm:gap-5"
-        >
-          {categories.map(category => (
-            <button
-              key={category}
-              type="button"
-              onClick={() => setFilter(category)}
-              aria-pressed={filter === category}
-              className={`min-h-11 shrink-0 border-b-2 px-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-text ${
-                filter === category
-                  ? 'border-accent text-accent-text'
-                  : 'border-transparent text-ink-secondary hover:text-ink-primary'
-              }`}
-            >
-              {category}
-            </button>
-          ))}
-        </div>
-      </section>
+      {/* Category Filters */}
+      <div className="mb-6 flex flex-wrap gap-2">
+        {['All', 'Academic', 'Club', 'Personal'].map(category => (
+          <button
+            key={category}
+            onClick={() => setFilter(category)}
+            className={`rounded-full px-4 py-2 text-sm font-medium transition ${
+              filter === category
+                ? 'bg-[#493bb0] text-white'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            }`}
+          >
+            {category}
+          </button>
+        ))}
+      </div>
 
-      <section aria-label="Tasks">
-        {filteredTasks.length > 0 ? (
-          <div>
-            <div
-              aria-hidden="true"
-              className="hidden grid-cols-[8.5rem_minmax(0,1fr)_auto] gap-x-6 border-y border-line-subtle py-2 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted lg:grid"
-            >
-              <span>Deadline</span>
-              <span>Task</span>
-              <span className="pr-5">Actions</span>
-            </div>
-            <div className="border-b border-line-subtle">
-              {filteredTasks.map(task => {
-                const dueDate = getDueDateDetails(
-                  task.due_date,
+      {/* Task Cards */}
+      <div className="space-y-3">
+        {filteredTasks.map(task => (
+          <div
+            key={task.id}
+            className="flex items-center justify-between gap-3 rounded-xl border border-gray-100 bg-white p-4 shadow-sm transition hover:shadow-md"
+          >
+            <div className="flex min-w-0 items-center gap-4">
+
+              {/* Completion Button */}
+              <button
+                onClick={() => toggleTaskCompletion(task.id)}
+                className="shrink-0 text-gray-400 transition hover:text-green-600"
+                aria-label={
                   task.is_completed
-                );
-                const dueDateStyles = {
-                  overdue: 'text-status-danger',
-                  upcoming: 'text-status-warning',
-                  default: 'text-ink-secondary',
-                };
-                const dueDateStyle = task.is_completed
-                  ? 'text-ink-muted'
-                  : dueDateStyles[dueDate?.tone || 'default'];
-
-                return (
-                  <article
-                    key={task.id}
-                    className="grid gap-x-6 gap-y-3 border-t border-line-subtle py-5 lg:grid-cols-[8.5rem_minmax(0,1fr)_auto] lg:items-start lg:py-6"
-                  >
-                    <div className="flex items-center justify-between gap-3 lg:row-span-2 lg:block">
-                      <span
-                        className={`inline-flex items-center gap-2 font-mono text-xs leading-relaxed tabular-nums ${dueDateStyle}`}
-                      >
-                        <CalendarDays
-                          aria-hidden="true"
-                          className="h-4 w-4 shrink-0"
-                        />
-                        {dueDate?.label || 'No deadline'}
-                      </span>
-                      {task.is_completed && (
-                        <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-status-success lg:mt-2 lg:block">
-                          Completed
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex min-w-0 items-start gap-3 lg:col-start-2">
-                      <button
-                        type="button"
-                        onClick={() => toggleTaskCompletion(task.id)}
-                        aria-pressed={Boolean(task.is_completed)}
-                        className="dh-icon-button h-11 min-w-11 w-11 shrink-0 text-ink-muted hover:bg-status-success-bg hover:text-status-success"
-                        aria-label={
-                          task.is_completed
-                            ? `Mark ${task.title} incomplete`
-                            : `Mark ${task.title} complete`
-                        }
-                      >
-                        {task.is_completed ? (
-                          <CheckCircle
-                            aria-hidden="true"
-                            className="h-6 w-6 text-status-success"
-                          />
-                        ) : (
-                          <Circle aria-hidden="true" className="h-6 w-6" />
-                        )}
-                      </button>
-
-                      <div className="min-w-0 flex-1 pt-1">
-                        <h3
-                          className={`break-words text-base font-semibold leading-6 sm:text-lg ${
-                            task.is_completed
-                              ? 'text-ink-muted line-through'
-                              : 'text-ink-primary'
-                          }`}
-                        >
-                          {task.title}
-                        </h3>
-                        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-                          <span
-                            className={`inline-flex items-center gap-2 text-xs font-semibold ${categoryStyles[task.category] || 'text-ink-secondary'}`}
-                          >
-                            <span
-                              aria-hidden="true"
-                              className="h-2 w-2 bg-current"
-                            />
-                            {task.category}
-                          </span>
-                          <span
-                            className={`inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.04em] ${priorityStyles[task.priority] || 'text-ink-secondary'}`}
-                          >
-                            <span
-                              aria-hidden="true"
-                              className="h-1.5 w-1.5 rounded-full bg-current"
-                            />
-                            {task.priority} priority
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pl-14 lg:col-start-2 lg:pl-0">
-                      <span className="inline-flex items-center gap-2 font-mono text-xs tabular-nums text-ink-secondary">
-                        <Clock
-                          aria-hidden="true"
-                          className="h-4 w-4 shrink-0"
-                        />
-                        {task.estimated_hours || 1} hr
-                      </span>
-                      {task.submission_link && (
-                        <a
-                          href={task.submission_link}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-accent-text underline-offset-4 transition hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text"
-                          aria-label={`Open submission link for ${task.title}`}
-                        >
-                          <ExternalLink
-                            aria-hidden="true"
-                            className="h-4 w-4 shrink-0"
-                          />
-                          Submission link
-                        </a>
-                      )}
-                    </div>
-
-                    <div className="flex items-center justify-end gap-1 border-t border-line-subtle pt-2 lg:col-start-3 lg:row-span-2 lg:border-t-0 lg:pt-0">
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(task)}
-                        className="dh-icon-button h-11 min-w-11 w-11 hover:bg-accent-soft hover:text-accent-text"
-                        aria-label={`Edit ${task.title}`}
-                        title="Edit task"
-                      >
-                        <Pencil aria-hidden="true" className="h-4 w-4" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => deleteTask(task.id)}
-                        className="dh-icon-button h-11 min-w-11 w-11 hover:bg-status-danger-bg hover:text-status-danger"
-                        aria-label={`Delete ${task.title}`}
-                        title="Delete task"
-                      >
-                        <Trash2 aria-hidden="true" className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          </div>
-        ) : (
-          <div className="border-y border-line-strong py-12 sm:py-16">
-            <div className="flex items-start gap-4">
-              <ClipboardList
-                aria-hidden="true"
-                className="mt-1 h-7 w-7 shrink-0 text-accent-text"
-              />
-              <div>
-                <h3 className="dh-display text-3xl text-ink-primary">
-                  {tasks.length === 0
-                    ? 'No tasks yet'
-                    : `No ${filter.toLowerCase()} tasks`}
-                </h3>
-                <p className="mt-3 max-w-md text-sm leading-6 text-ink-secondary">
-                  {tasks.length === 0
-                    ? 'Add your next deadline or to-do and keep everything in one place.'
-                    : 'Try another category to see more of your tasks.'}
-                </p>
-                {tasks.length === 0 ? (
-                  <button
-                    type="button"
-                    onClick={openAddModal}
-                    className="dh-button dh-button--primary mt-5"
-                  >
-                    <Plus aria-hidden="true" className="h-5 w-5" />
-                    Add your first task
-                  </button>
+                    ? 'Mark task incomplete'
+                    : 'Mark task complete'
+                }
+              >
+                {task.is_completed ? (
+                  <CheckCircle className="h-6 w-6 text-green-600" />
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => setFilter('All')}
-                    className="dh-button dh-button--quiet mt-5"
-                  >
-                    View all tasks
-                  </button>
+                  <Circle className="h-6 w-6" />
                 )}
+              </button>
+
+              {/* Task Details */}
+              <div className="min-w-0">
+                <h4
+                  className={`truncate font-semibold ${
+                    task.is_completed
+                      ? 'text-gray-400 line-through'
+                      : 'text-gray-800'
+                  }`}
+                >
+                  {task.title}
+                </h4>
+
+                <div className="mt-2 flex flex-wrap gap-2 text-xs text-gray-500">
+                  <span className="rounded-md bg-gray-100 px-2 py-1">
+                    {task.category}
+                  </span>
+
+                  <span
+                    className={`rounded-md px-2 py-1 ${
+                      task.priority === 'High'
+                        ? 'bg-red-100 text-red-700'
+                        : task.priority === 'Medium'
+                          ? 'bg-yellow-100 text-yellow-700'
+                          : 'bg-green-100 text-green-700'
+                    }`}
+                  >
+                    {task.priority} Priority
+                  </span>
+
+                  {task.due_date && (
+                    <span className="rounded-md bg-purple-50 px-2 py-1 text-purple-700">
+                      Due: {new Date(
+                        `${task.due_date}T00:00:00`
+                      ).toLocaleDateString('en-GB')}
+                    </span>
+                  )}
+
+                  <span className="rounded-md bg-gray-50 px-2 py-1">
+                    {task.estimated_hours || 1} hr(s)
+                  </span>
+                </div>
               </div>
             </div>
+
+            {/* Task Actions */}
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                onClick={() => openEditModal(task)}
+                className="rounded-lg p-2 text-gray-400 transition hover:bg-purple-50 hover:text-[#493bb0]"
+                aria-label={`Edit ${task.title}`}
+                title="Edit task"
+              >
+                <Pencil className="h-4 w-4" />
+              </button>
+
+              <button
+                onClick={() => deleteTask(task.id)}
+                className="rounded-lg p-2 text-gray-400 transition hover:bg-red-50 hover:text-red-600"
+                aria-label={`Delete ${task.title}`}
+                title="Delete task"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+
+              {task.submission_link && (
+                <a
+                  href={task.submission_link}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-lg p-2 text-gray-400 transition hover:bg-blue-50 hover:text-blue-600"
+                  aria-label="Open submission link"
+                  title="Open submission link"
+                >
+                  <ExternalLink className="h-5 w-5" />
+                </a>
+              )}
+            </div>
+          </div>
+        ))}
+
+        {filteredTasks.length === 0 && (
+          <div className="rounded-xl border border-dashed border-gray-200 py-12 text-center">
+            <p className="font-medium text-gray-600">
+              No tasks found.
+            </p>
+            <p className="mt-1 text-sm text-gray-400">
+              Add a task to get started!
+            </p>
           </div>
         )}
-      </section>
+      </div>
 
+      {/* Custom Delete Confirmation Popup */}
       {confirmAction && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-4"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) {
               setConfirmAction(null);
@@ -504,63 +363,55 @@ export default function TaskList({ user }) {
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="delete-dialog-title"
-            aria-describedby="delete-dialog-description"
-            className="w-full max-w-md border border-line-strong bg-surface p-6 sm:p-8"
+            className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl"
           >
-            <Trash2
-              aria-hidden="true"
-              className="mb-5 h-6 w-6 text-status-danger"
-            />
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-red-100">
+              <Trash2 className="h-6 w-6 text-red-600" />
+            </div>
 
             <h3
               id="delete-dialog-title"
-              className="dh-display text-3xl text-ink-primary"
+              className="text-xl font-bold text-gray-800"
             >
               {confirmAction.type === 'all'
                 ? 'Clear All Tasks?'
                 : 'Delete Task?'}
             </h3>
 
-            <p
-              id="delete-dialog-description"
-              className="mt-3 max-w-prose text-sm leading-relaxed text-ink-secondary"
-            >
+            <p className="mt-2 text-sm leading-relaxed text-gray-500">
               {confirmAction.type === 'all'
                 ? 'Are you sure you want to delete all your tasks? This action cannot be undone.'
                 : 'Are you sure you want to delete this task? This action cannot be undone.'}
             </p>
 
-            <div className="mt-7 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <div className="mt-6 flex justify-end gap-3">
               <button
-                type="button"
                 onClick={() => setConfirmAction(null)}
-                className="dh-button dh-button--quiet"
+                className="rounded-lg px-4 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-gray-100"
               >
                 Cancel
               </button>
 
               <button
-                type="button"
                 onClick={handleConfirmDelete}
-                className="dh-button dh-button--primary bg-status-danger text-accent-fg hover:opacity-90"
+                className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700"
               >
                 {confirmAction.type === 'all'
-                  ? 'Clear All Tasks'
-                  : 'Delete Task'}
+                  ? 'Clear All'
+                  : 'Delete'}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {isModalOpen && (
-        <TaskModal
-          isOpen={isModalOpen}
-          onClose={closeModal}
-          onTaskSaved={handleTaskSaved}
-          taskToEdit={taskToEdit}
-        />
-      )}
+      {/* Create / Edit Modal */}
+      <TaskModal
+        isOpen={isModalOpen}
+        onClose={closeModal}
+        onTaskSaved={handleTaskSaved}
+        taskToEdit={taskToEdit}
+      />
     </div>
   );
 }
