@@ -52,71 +52,59 @@ export default function ProductivityStats({ tasks = [] }) {
   ];
 
   return (
-    <section
-      className="productivity-container"
-      aria-labelledby="productivity-heading"
-    >
-      <header className="productivity-heading">
-        <h2 id="productivity-heading">Productivity overview</h2>
-        <p className="productivity-subtitle">
-          Track your progress and stay on top of your deadlines.
-        </p>
-      </header>
+    <div className="productivity-container">
+      <h2>Productivity Overview</h2>
+      <p className="productivity-subtitle">
+        Track your progress and stay on top of your deadlines.
+      </p>
 
       <div className="productivity-grid">
         {stats.map(stat => {
           const Icon = stat.icon;
 
           return (
-            <article className="productivity-card" key={stat.title}>
+            <div className="productivity-card" key={stat.title}>
               <div>
                 <p>{stat.title}</p>
                 <h3>{stat.value}</h3>
               </div>
 
-              <div className={`productivity-icon ${stat.color}`} aria-hidden="true">
-                <Icon size={22} />
+              <div className={`productivity-icon ${stat.color}`}>
+                <Icon size={25} />
               </div>
-            </article>
+            </div>
           );
         })}
       </div>
 
-      <section className="completion-card" aria-labelledby="completion-heading">
+      <div className="completion-card">
         <div className="completion-heading">
           <div>
-            <h3 id="completion-heading">Task completion rate</h3>
+            <h3>Task Completion Rate</h3>
             <p>Overall progress</p>
           </div>
 
           <strong>{completionRate}%</strong>
         </div>
 
-        <div
-          className="progress-track"
-          role="progressbar"
-          aria-label="Task completion rate"
-          aria-valuenow={completionRate}
-          aria-valuemin={0}
-          aria-valuemax={100}
-        >
+        <div className="progress-track">
           <div
             className="progress-fill"
             style={{ width: `${completionRate}%` }}
           />
         </div>
-      </section>
+      </div>
 
       <div className="streak-card">
-        <Flame aria-hidden="true" size={26} />
+        <Flame size={30} />
         <div>
-          <h3>Productivity streak</h3>
+          <h3>Productivity Streak</h3>
           <p>
-            Streak tracking will be available once task completion dates are
-            recorded.
+            Streak tracking will be available once task
+            completion dates are recorded.
           </p>
         </div>
       </div>
-    </section>
+    </div>
   );
 }

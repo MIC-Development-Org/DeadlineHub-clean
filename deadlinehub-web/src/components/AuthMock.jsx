@@ -1,13 +1,18 @@
 import { useState } from 'react';
 import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
   Mail,
   LockKeyhole,
-  User,
   Eye,
   EyeOff,
   ArrowRight,
-  Sun,
-  Moon,
+  CheckCircle2,
+  BookOpen,
+  Users,
+  Heart,
+  HelpCircle
 } from 'lucide-react';
 import {
   getAuth,
@@ -21,8 +26,6 @@ import {
   signInWithPopup,
   GoogleAuthProvider,
 } from 'firebase/auth';
-import Logo from './Logo';
-import { useTheme } from '../context/ThemeContext';
 
 const AUTH_ERRORS = {
   'auth/invalid-credential': 'Incorrect email or password.',
@@ -37,33 +40,6 @@ const AUTH_ERRORS = {
   'auth/unauthorized-domain': 'This domain is not authorized in Firebase.',
 };
 
-function GoogleMark() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-4 w-4 shrink-0"
-      viewBox="0 0 24 24"
-    >
-      <path
-        fill="#4285F4"
-        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
-      />
-    </svg>
-  );
-}
-
 export default function AuthMock() {
   const [isSignup, setIsSignup] = useState(false);
   const [name, setName] = useState('');
@@ -76,10 +52,6 @@ export default function AuthMock() {
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
-
-  const { theme, toggleTheme } = useTheme();
-  const isDark = theme === 'dark';
-  const themeLabel = isDark ? 'Switch to light theme' : 'Switch to dark theme';
 
   const showAuthError = (err) => {
     // Closing the Google popup is not an error worth showing.
@@ -175,7 +147,7 @@ export default function AuthMock() {
     }
   };
 
-  const switchMode = () => {
+    const switchMode = () => {
     setIsSignup(!isSignup);
     setError('');
     setInfo('');
@@ -183,169 +155,211 @@ export default function AuthMock() {
     setConfirmPassword('');
   };
 
-  const selectMode = (signupTarget) => {
-    if (signupTarget !== isSignup) {
-      switchMode();
-    }
-  };
-
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-canvas text-ink-primary">
-      <header className="flex items-center justify-between border-b border-line-strong px-5 py-4 sm:px-8">
-        <Logo size="md" />
-        <button
-          type="button"
-          onClick={toggleTheme}
-          aria-label={themeLabel}
-          aria-pressed={isDark}
-          title={themeLabel}
-          className="dh-icon-button border border-line-strong bg-surface"
-        >
-          {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-        </button>
+    <div className="min-h-screen bg-[#f7f7fc] flex flex-col">
+
+      {/* Header */}
+      
+      <header className="flex items-center justify-between px-6 md:px-10 py-4">
+        <div className="flex items-center gap-2">
+          <div className="relative bg-[#493bb0] text-white p-2 rounded-lg">
+            <CalendarDays size={20} />
+            <CheckCircle2
+              size={12}
+              className="absolute -bottom-1 -right-1 bg-white text-[#493bb0] rounded-full"
+            />
+          </div>
+          <span className="font-bold text-[#252543] tracking-tight">
+            DeadlineHub
+          </span>
+        </div>
       </header>
 
-      <main className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1.08fr)_minmax(24rem,0.92fr)]">
-        <section className="flex flex-col justify-center border-b border-line-subtle bg-rail px-6 py-10 sm:px-10 lg:border-b-0 lg:px-14 lg:py-16 xl:px-20">
-          <h1 className="dh-display max-w-[11ch] text-[2.6rem] sm:text-5xl lg:text-7xl xl:text-[5rem]">
-            Keep the semester <span className="text-accent-text">in view.</span>
-          </h1>
-          <p className="mt-6 max-w-[44ch] text-base leading-relaxed text-ink-secondary">
-            {isSignup
-              ? 'Organize coursework, clubs, and study sessions in one calm workspace.'
-              : 'Sign in to stay ahead of your deadlines and study sessions.'}
-          </p>
-        </section>
+      {/* Main Layout */}
+      <main className="flex-1 flex items-center justify-center px-5 py-5">
+        <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16 items-center">
 
-        <section
-          aria-labelledby="auth-heading"
-          className="flex items-center px-5 py-10 sm:px-10 lg:border-l lg:border-line-strong lg:px-12 xl:px-16"
-        >
-          <div className="mx-auto w-full max-w-[440px]">
-            <div
-              role="group"
-              aria-label="Authentication mode"
-              className="mb-7 flex border-b border-line-strong"
-            >
-              <button
-                type="button"
-                onClick={() => selectMode(false)}
-                aria-pressed={!isSignup}
-                className={`min-h-[46px] flex-1 border-b-2 px-3 text-left text-sm font-semibold transition-colors ${
-                  !isSignup
-                    ? 'border-accent text-ink-primary'
-                    : 'border-transparent text-ink-secondary hover:text-ink-primary'
-                }`}
-              >
-                Log In
-              </button>
-              <button
-                type="button"
-                onClick={() => selectMode(true)}
-                aria-pressed={isSignup}
-                className={`min-h-[46px] flex-1 border-b-2 px-3 text-left text-sm font-semibold transition-colors ${
-                  isSignup
-                    ? 'border-accent text-ink-primary'
-                    : 'border-transparent text-ink-secondary hover:text-ink-primary'
-                }`}
-              >
-                Create Account
-              </button>
+          {/* Left Information Panel */}
+          <section className="hidden lg:flex bg-[#eceafd] rounded-2xl p-10 min-h-[620px] flex-col justify-between relative overflow-hidden">
+
+            <div>
+              <p className="text-[10px] tracking-[2px] text-[#493bb0] font-bold mb-5">
+                ━ YOUR SEMESTER, SIMPLIFIED
+              </p>
+
+              <h1 className="text-4xl font-normal leading-tight text-[#302c82] max-w-sm">
+                {isSignup
+                  ? 'Make room for what matters.'
+                  : 'Less juggling. More living.'}
+              </h1>
+
+              <p className="text-sm text-gray-500 mt-4 max-w-sm leading-6">
+                From assignments to club plans, bring your busy student
+                life into one calmer space.
+              </p>
             </div>
 
-            <div className="mb-7">
-              <h2 id="auth-heading" className="dh-display text-4xl sm:text-[2.75rem]">
-                {isSignup ? 'Create your account' : 'Welcome back'}
-              </h2>
+            {/* Decorative Calendar */}
+            <div className="relative mt-8">
+
+              <div className="bg-white rounded-2xl shadow-lg p-5 w-72 relative z-10">
+                <div className="flex justify-between items-center mb-5">
+                  <div className="flex items-center gap-2 text-xs text-gray-700">
+                    <CalendarDays size={14} className="text-[#493bb0]" />
+                    October 2026
+                  </div>
+                  <div className="flex gap-3 text-gray-500">
+                    <ChevronLeft size={14} />
+                    <ChevronRight size={14} />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-7 gap-2 text-center text-[9px] text-gray-400 mb-2">
+                  {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, i) => (
+                    <span key={i}>{day}</span>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-7 gap-2 text-center text-[10px]">
+                  {Array.from({ length: 21 }, (_, i) => i + 12).map((day) => (
+                    <span
+                      key={day}
+                      className={`p-2 rounded-md ${
+                        day === 14
+                          ? 'bg-[#493bb0] text-white'
+                          : 'text-gray-600'
+                      }`}
+                    >
+                      {day <= 31 ? day : ''}
+                    </span>
+                  ))}
+                </div>
+
+                <p className="text-[9px] text-green-600 mt-4">
+                  ● A clear week. A clearer head.
+                </p>
+              </div>
+
+              {/* Decorative Task Card */}
+              <div className="bg-white rounded-xl shadow-lg p-4 absolute -bottom-12 right-0 w-64 z-20">
+                <div className="flex justify-between items-center">
+                  <span className="text-[9px] text-[#493bb0] font-bold">
+                    ◈ ACADEMICS
+                  </span>
+                  <span className="bg-red-50 text-red-500 px-2 py-1 rounded text-[8px]">
+                    High priority
+                  </span>
+                </div>
+                <p className="text-sm font-semibold text-gray-800 mt-2">
+                  Literature essay
+                </p>
+                <p className="text-[9px] text-gray-400 mt-2">
+                  ◷ Today, 11:59 PM
+                </p>
+              </div>
+
+              <div className="bg-white rounded-full shadow-sm p-3 absolute bottom-[-30px] left-[-10px] z-20 flex items-center gap-2 text-[9px]">
+                <CheckCircle2 size={14} className="text-green-500" />
+                Club meeting? All set.
+              </div>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <div className="mt-20">
+              <p className="text-xs text-[#302c82] font-semibold mb-3">
+                Different parts of life. One place to plan.
+              </p>
+
+              <div className="flex gap-2">
+                <span className="bg-white rounded-full px-3 py-2 text-[10px] flex gap-1">
+                  <BookOpen size={12} /> Classes
+                </span>
+                <span className="bg-white rounded-full px-3 py-2 text-[10px] flex gap-1">
+                  <Users size={12} /> Clubs
+                </span>
+                <span className="bg-white rounded-full px-3 py-2 text-[10px] flex gap-1">
+                  <Heart size={12} /> Life
+                </span>
+              </div>
+            </div>
+          </section>
+
+          {/* Authentication Form */}
+          <section className="w-full max-w-md mx-auto bg-white rounded-2xl shadow-sm border border-gray-100 p-7 sm:p-9">
+
+            <p className="text-[9px] tracking-[2px] text-[#493bb0] font-bold mb-2">
+              {isSignup ? 'LESS CHAOS. MORE YOU.' : 'YOUR NEXT CHAPTER STARTS HERE'}
+            </p>
+
+            <h2 className="text-2xl font-bold text-[#292943]">
+              {isSignup ? 'Create your account' : 'Welcome back!'}
+            </h2>
+
+            <p className="text-xs text-gray-400 mt-2 mb-7">
+              {isSignup
+                ? 'One place for everything on your plate.'
+                : 'Your deadlines, organized in one place.'}
+            </p>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+
               {isSignup && (
                 <div>
-                  <label
-                    htmlFor="auth-username"
-                    className="dh-field-label text-xs uppercase tracking-[0.08em]"
-                  >
+                  <label className="block text-xs font-semibold text-gray-700 mb-2">
                     Username
                   </label>
-                  <div className="flex min-h-12 items-center gap-3 border-b border-line-strong px-1 transition-colors focus-within:border-accent-text">
-                    <User
-                      aria-hidden="true"
-                      className="h-4 w-4 shrink-0 text-ink-muted"
-                    />
-                    <input
-                      id="auth-username"
-                      type="text"
-                      autoComplete="username"
-                      placeholder="cosmic_otter67"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      className="w-full bg-transparent py-3 text-base text-ink-primary placeholder:text-ink-muted focus:outline-none"
-                      required
-                    />
-                  </div>
+                  <input
+                    type="text"
+                    placeholder="cosmic_otter67"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="w-full border border-gray-200 rounded-lg px-3 py-3 text-xs outline-none focus:border-[#493bb0] focus:ring-1 focus:ring-[#493bb0]"
+                    required
+                  />
                 </div>
               )}
 
               <div>
-                <label
-                  htmlFor="auth-email"
-                  className="dh-field-label text-xs uppercase tracking-[0.08em]"
-                >
+                <label className="block text-xs font-semibold text-gray-700 mb-2">
                   Email address
                 </label>
-                <div className="flex min-h-12 items-center gap-3 border-b border-line-strong px-1 transition-colors focus-within:border-accent-text">
-                  <Mail
-                    aria-hidden="true"
-                    className="h-4 w-4 shrink-0 text-ink-muted"
-                  />
+                <div className="flex items-center border border-gray-200 rounded-lg px-3 focus-within:border-[#493bb0]">
+                  <Mail size={15} className="text-gray-400" />
                   <input
-                    id="auth-email"
                     type="email"
-                    autoComplete="email"
                     placeholder="cosmicotter@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full bg-transparent py-3 text-base text-ink-primary placeholder:text-ink-muted focus:outline-none"
+                    className="w-full px-3 py-3 text-xs outline-none"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label
-                  htmlFor="auth-password"
-                  className="dh-field-label text-xs uppercase tracking-[0.08em]"
-                >
+                <label className="block text-xs font-semibold text-gray-700 mb-2">
                   Password
                 </label>
-                <div className="flex min-h-12 items-center gap-2 border-b border-line-strong pl-1 pr-0.5 transition-colors focus-within:border-accent-text">
-                  <LockKeyhole
-                    aria-hidden="true"
-                    className="h-4 w-4 shrink-0 text-ink-muted"
-                  />
+                <div className="flex items-center border border-gray-200 rounded-lg px-3 focus-within:border-[#493bb0]">
+                  <LockKeyhole size={15} className="text-gray-400" />
                   <input
-                    id="auth-password"
                     type={showPassword ? 'text' : 'password'}
-                    autoComplete={isSignup ? 'new-password' : 'current-password'}
                     placeholder={isSignup ? 'Create a password' : 'Enter your password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-transparent py-3 text-base text-ink-primary placeholder:text-ink-muted focus:outline-none"
+                    className="w-full px-3 py-3 text-xs outline-none"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
+                    className="text-gray-400"
                     aria-label="Toggle password visibility"
-                    aria-pressed={showPassword}
-                    className="dh-icon-button h-11 min-w-11 w-11"
                   >
-                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </div>
                 {isSignup && (
-                  <p className="mt-2 text-xs text-ink-secondary">
+                  <p className="text-[10px] text-gray-400 mt-2">
                     Use at least 8 characters.
                   </p>
                 )}
@@ -353,55 +367,46 @@ export default function AuthMock() {
 
               {isSignup && (
                 <div>
-                  <label
-                    htmlFor="auth-confirm-password"
-                    className="dh-field-label text-xs uppercase tracking-[0.08em]"
-                  >
+                  <label className="block text-xs font-semibold text-gray-700 mb-2">
                     Confirm password
                   </label>
-                  <div className="flex min-h-12 items-center gap-2 border-b border-line-strong pl-1 pr-0.5 transition-colors focus-within:border-accent-text">
-                    <LockKeyhole
-                      aria-hidden="true"
-                      className="h-4 w-4 shrink-0 text-ink-muted"
-                    />
+                  <div className="flex items-center border border-gray-200 rounded-lg px-3 focus-within:border-[#493bb0]">
+                    <LockKeyhole size={15} className="text-gray-400" />
                     <input
-                      id="auth-confirm-password"
                       type={showConfirmPassword ? 'text' : 'password'}
-                      autoComplete="new-password"
                       placeholder="Re-enter your password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="w-full bg-transparent py-3 text-base text-ink-primary placeholder:text-ink-muted focus:outline-none"
+                      className="w-full px-3 py-3 text-xs outline-none"
                       required
                     />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      className="text-gray-400"
                       aria-label="Toggle confirm password visibility"
-                      aria-pressed={showConfirmPassword}
-                      className="dh-icon-button h-11 min-w-11 w-11"
                     >
-                      {showConfirmPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                      {showConfirmPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
                   </div>
                 </div>
               )}
 
               {!isSignup && (
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink-secondary">
+                <div className="flex justify-between items-center text-[10px]">
+                  <label className="flex gap-2 items-center text-gray-600">
                     <input
                       type="checkbox"
                       checked={rememberMe}
                       onChange={(e) => setRememberMe(e.target.checked)}
-                      className="h-4 w-4 accent-[var(--accent)]"
+                      className="accent-[#493bb0]"
                     />
                     Remember me
                   </label>
-                  <button
-                    type="button"
+                  <button 
+                    type="button" 
                     onClick={handleForgotPassword}
-                    className="min-h-11 px-1 text-sm font-semibold text-accent-text underline-offset-4 transition-colors hover:underline"
+                    className="text-[#493bb0] font-semibold"
                   >
                     Forgot password?
                   </button>
@@ -409,80 +414,63 @@ export default function AuthMock() {
               )}
 
               {isSignup && (
-                <label className="flex cursor-pointer items-start gap-2.5 pt-1 text-xs leading-relaxed text-ink-secondary">
-                  <input
-                    type="checkbox"
-                    required
-                    className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]"
-                  />
-                  <span>I agree to the Terms of Service and Privacy Policy.</span>
+                <label className="flex gap-2 items-start text-[10px] text-gray-500">
+                  <input type="checkbox" required className="accent-[#493bb0] mt-0.5" />
+                  I agree to the Terms of Service and Privacy Policy.
                 </label>
               )}
 
-              {error && (
-                <p
-                  role="alert"
-                  className="border border-status-danger px-3.5 py-2.5 text-sm text-status-danger"
-                >
-                  {error}
-                </p>
-              )}
-
-              {info && (
-                <p
-                  role="status"
-                  className="border border-status-success px-3.5 py-2.5 text-sm text-status-success"
-                >
-                  {info}
-                </p>
-              )}
+              {error && <p className="text-xs text-red-500">{error}</p>}
+              {info && <p className="text-xs text-green-600">{info}</p>}
 
               <button
                 type="submit"
                 disabled={loading}
-                className="dh-button dh-button--primary w-full"
+                className="w-full bg-[#493bb0] hover:bg-[#392d91] text-white py-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition"
               >
-                {loading
-                  ? 'Please wait...'
-                  : isSignup
-                    ? 'Create Account'
-                    : 'Log In'}
-                {!loading && <ArrowRight aria-hidden="true" size={16} />}
+                {loading ? 'Please wait...' : isSignup ? 'Create Account' : 'Log In'}
+                {!loading && <ArrowRight size={14} />}
               </button>
             </form>
 
-            <div className="my-6 flex items-center gap-3">
-              <div className="h-px flex-1 bg-line-subtle" />
-              <span className="text-xs font-medium text-ink-muted">or</span>
-              <div className="h-px flex-1 bg-line-subtle" />
+            <div className="flex items-center gap-3 my-5">
+              <div className="h-px bg-gray-200 flex-1" />
+              <span className="text-[10px] text-gray-400">or</span>
+              <div className="h-px bg-gray-200 flex-1" />
             </div>
 
             <button
               type="button"
               onClick={handleGoogle}
               disabled={loading}
-              className="dh-button dh-button--secondary w-full"
+              className="w-full border border-gray-200 rounded-lg py-3 text-xs text-gray-600 hover:bg-gray-50 transition"
             >
-              <GoogleMark />
-              Continue with Google
+              🌐 &nbsp; Continue with Google
             </button>
 
-            <p className="mt-6 text-sm text-ink-secondary">
-              {isSignup ? 'Already have an account?' : 'New to DeadlineHub?'}
+            <p className="text-center text-[10px] text-gray-400 mt-6">
+              {isSignup
+                ? 'Already have an account?'
+                : "New to DeadlineHub?"}
               <button
                 type="button"
                 onClick={switchMode}
-                className="ml-1.5 inline-flex min-h-11 items-center px-1 font-semibold text-accent-text underline-offset-4 hover:underline"
+                className="text-[#493bb0] font-semibold ml-1"
               >
                 {isSignup ? 'Log in' : 'Sign up'}
               </button>
             </p>
-          </div>
-        </section>
+          </section>
+        </div>
       </main>
 
-      <footer className="border-t border-line-subtle px-5 py-4 text-center text-xs text-ink-muted sm:px-8">
-        <span>© 2026 DeadlineHub. Built for focused student semesters.</span>
+      {/* Footer */}
+      <footer className="flex justify-between px-6 md:px-10 py-4 text-[9px] text-gray-400">
+        <span>© 2026 DeadlineHub. A little more in control.</span>
+        <div className="flex gap-5">
+          <span>Privacy Policy</span>
+          <span>Terms of Service</span>
+        </div>
       </footer>
     </div>
   );
