@@ -1,4 +1,4 @@
-
+import { authFetch } from '../api';
 import { useState } from 'react';
 import {
   Sparkles,
@@ -26,6 +26,8 @@ export default function TaskModal({
   taskToEdit
 }) {
   const [error, setError] = useState(null);
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [isGenerating, setIsGenerating] = useState(false);
   const [formData, setFormData] = useState(() =>
     taskToEdit
       ? {
@@ -46,6 +48,44 @@ export default function TaskModal({
       ...previous,
       [field]: value
     }));
+  };
+
+  const handleMagicFill = async () => {
+    if (!aiPrompt.trim() || isGenerating) return;
+    setError(null);
+
+    try {
+      setIsGenerating(true);
+      const response = await authFetch('/api/ai-parse', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: aiPrompt.trim() }),
+      });
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.detail || 'Could not generate task details.');
+      }
+
+      const parsed = await response.json();
+      setFormData((previous) => ({
+        ...previous,
+        title: parsed.title || previous.title,
+        category: parsed.category || previous.category,
+        priority: parsed.priority || previous.priority,
+        due_date: typeof parsed.due_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.due_date)
+            ? parsed.due_date
+            : previous.due_date,
+        estimated_hours: parsed.estimated_hours || previous.estimated_hours,
+      }));
+    } catch (err) {
+      setError({
+        field: 'ai',
+        message: err.message,
+      });
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   const handleSubmit = (e) => {
@@ -132,7 +172,7 @@ export default function TaskModal({
           <div className="min-h-0 space-y-6 overflow-y-auto px-5 py-5 sm:px-8 sm:py-6">
             <section className="border-y border-line-subtle py-4">
               <p className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
-                <Sparkles aria-hidden="true" size={16} className="text-ink-muted" />
+                <Sparkles aria-hidden="true" size={16} className="text-accent-text" />
                 Generate with AI
               </p>
               <p className="mb-3 mt-1 text-xs leading-5 text-ink-secondary">
@@ -143,21 +183,32 @@ export default function TaskModal({
                   type="text"
                   placeholder="e.g. Finish CS201 lab by Friday..."
                   aria-label="Describe a task to generate with AI"
-                  disabled
-                  className="dh-field min-w-0 flex-1 cursor-not-allowed text-sm"
+                  value={aiPrompt}
+                  onChange={(e) => setAiPrompt(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleMagicFill();
+                    }
+                  }}
+                  disabled={isGenerating}
+                  className="dh-field min-w-0 flex-1 text-sm"
                 />
                 <button
                   type="button"
-                  disabled
-                  className="dh-button dh-button--secondary cursor-not-allowed opacity-50"
+                  onClick={handleMagicFill}
+                  disabled={isGenerating || !aiPrompt.trim()}
+                  className="dh-button dh-button--secondary disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Sparkles aria-hidden="true" size={14} />
-                  Magic Fill
+                  {isGenerating ? 'Filling...' : 'Magic Fill'}
                 </button>
               </div>
-              <p className="mt-2 text-xs text-ink-muted">
-                AI task generation will be available soon.
-              </p>
+              {error?.field === 'ai' && (
+                <p role="alert" className="mt-2 text-xs text-status-danger">
+                  {error.message}
+                </p>
+              )}
             </section>
 
             <fieldset className="min-w-0 space-y-5 border-t border-line-subtle pt-5">
