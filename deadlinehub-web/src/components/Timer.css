@@ -1122,3 +1122,230 @@
   .timer-duration__apply,
   .timer-control { transition: none; }
 }
+
+@media (max-width: 700px) {
+  /* Let the full control stack scroll instead of compressing it into a fixed-height stage. */
+  .timer-screen:not(.timer-screen--focus) {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 100%;
+    overflow-x: hidden;
+    overflow-y: visible;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-screen__header {
+    display: contents;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-screen__intro {
+    align-items: center;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0.5rem;
+    order: 1;
+    padding: 0.75rem 0.75rem 0.5rem;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-screen__title {
+    font-size: clamp(2rem, 8vw, 2.6rem);
+    letter-spacing: -0.035em;
+    line-height: 1;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-screen__description {
+    font-size: 0.85rem;
+    grid-column: 1;
+    line-height: 1.4;
+    margin-top: 0.35rem;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-focus-launch {
+    font-size: 0.75rem;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    gap: 0.3rem;
+    margin: 0;
+    min-height: 2.75rem;
+    padding-inline: 0.45rem;
+    white-space: nowrap;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-screen__selectors {
+    display: contents;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-environment-picker {
+    margin-inline: 0.75rem;
+    order: 2;
+    width: auto;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-environment-picker__options {
+    padding: 0.125rem;
+    width: 100%;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-environment-picker__label,
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-background-picker__label {
+    margin-bottom: 0.4rem;
+    text-align: left;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-environment-picker__option {
+    font-size: 0.8rem;
+    min-height: 2.75rem;
+    padding: 0.35rem;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-background-picker__options {
+    gap: 0.5rem;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-background-picker {
+    margin-inline: 0.75rem;
+    order: 4;
+    padding-bottom: 1rem;
+    width: auto;
+  }
+
+  .timer-screen--anime .timer-screen__intro,
+  .timer-screen--anime .timer-environment-picker,
+  .timer-screen--anime .timer-background-picker {
+    background: rgba(25, 19, 48, 0.33);
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-background-picker__option {
+    min-height: 3.25rem;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-background-picker__preview {
+    aspect-ratio: 16 / 9;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-background-picker__name {
+    font-size: 0.68rem;
+    padding: 0.8rem 0.3rem 0.25rem;
+  }
+
+  .timer-stage {
+    align-items: center;
+    flex: 1 0 auto;
+    min-height: 0;
+    order: 3;
+    padding: 1.25rem 0.75rem 1rem;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-stage__content {
+    max-width: 40rem;
+    min-width: 0;
+    padding-block: 0.75rem;
+    width: min(100%, 40rem);
+  }
+
+  .timer-stage__content::before,
+  .timer-stage__content::after {
+    display: none;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-mode-switcher__option {
+    min-height: 2.75rem;
+    padding-inline: 0.85rem;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-duration {
+    margin-top: 1.25rem;
+    width: 100%;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-duration__presets {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-duration__preset {
+    font-size: 0.8rem;
+    min-height: 2.75rem;
+    padding: 0.4rem 0.2rem;
+    white-space: nowrap;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-duration__custom {
+    align-items: end;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-duration__input-wrap {
+    max-width: none;
+    min-width: 0;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-duration__input-label {
+    display: block;
+    font-size: 0.8rem;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-duration__input,
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-duration__apply {
+    min-height: 2.75rem;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-duration__apply {
+    white-space: normal;
+  }
+
+  .timer-readout {
+    margin-top: 2rem;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-readout__time {
+    font-size: clamp(3.25rem, 17vw, 5rem);
+    letter-spacing: -0.07em;
+    line-height: 0.95;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-readout {
+    margin: 1.25rem auto 0;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-readout__label {
+    margin-bottom: 0.5rem;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-status {
+    font-size: 0.875rem;
+    margin-block: 0.75rem;
+  }
+
+  .timer-controls {
+    gap: 0.5rem;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-control {
+    flex: 1 1 8rem;
+    min-height: 3rem;
+    padding-inline: 0.85rem;
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-session-note {
+    font-size: 0.75rem;
+    line-height: 1.45;
+    margin-top: 1rem;
+    max-width: 38rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-screen__title {
+    font-size: clamp(1.8rem, 8vw, 2rem);
+  }
+
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-environment-picker__option {
+    font-size: 0.75rem;
+    padding-inline: 0.2rem;
+  }
+}
