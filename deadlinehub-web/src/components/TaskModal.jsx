@@ -48,7 +48,6 @@ export default function TaskModal({
     }));
   };
 
-  // Save task locally without backend.
   const handleSubmit = (e) => {
     e.preventDefault();
     setError(null);
