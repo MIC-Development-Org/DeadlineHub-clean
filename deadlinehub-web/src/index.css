@@ -438,6 +438,12 @@
     }
   }
 
+  :root[data-theme='dark'] .dh-page-gradient,
+  :root[data-theme='forest'] .dh-page-gradient,
+  :root[data-theme='ocean'] .dh-page-gradient {
+    background-image: none;
+  }
+
   .dh-display {
     font-family: var(--font-display);
     font-weight: 600;
