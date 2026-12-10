@@ -1,20 +1,36 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import { DARK_THEMES, THEMES } from './themes';
 
 const STORAGE_KEY = 'deadlinehub-theme';
+const REMOVED_THEME_ID = 'warm-paper';
+const THEME_IDS = new Set(THEMES.map(({ id }) => id));
+
+function isTheme(value) {
+  return THEME_IDS.has(value);
+}
 
 const ThemeContext = createContext(null);
 
 function getInitialTheme() {
   if (typeof window === 'undefined') return 'light';
 
+  let saved;
   try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (saved === 'light' || saved === 'dark') {
-      return saved;
-    }
+    saved = window.localStorage.getItem(STORAGE_KEY);
   } catch {
     // Ignore storage access errors and fall back to system preference.
   }
+
+  if (saved === REMOVED_THEME_ID) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, 'light');
+    } catch {
+      // The removed theme still falls back to light for this session.
+    }
+    return 'light';
+  }
+
+  if (isTheme(saved)) return saved;
 
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches
     ? 'dark'
@@ -23,8 +39,10 @@ function getInitialTheme() {
 
 function applyThemeToDocument(theme) {
   const root = document.documentElement;
-  root.classList.toggle('dark', theme === 'dark');
-  root.style.colorScheme = theme;
+  const isDark = DARK_THEMES.has(theme);
+  root.dataset.theme = theme;
+  root.classList.toggle('dark', isDark);
+  root.style.colorScheme = isDark ? 'dark' : 'light';
 }
 
 export function ThemeProvider({ children }) {
@@ -41,7 +59,7 @@ export function ThemeProvider({ children }) {
     const handleSystemChange = (event) => {
       try {
         const saved = window.localStorage.getItem(STORAGE_KEY);
-        if (saved === 'light' || saved === 'dark') return;
+        if (isTheme(saved)) return;
       } catch {
         // Ignore storage read errors.
       }
@@ -53,10 +71,14 @@ export function ThemeProvider({ children }) {
   }, []);
 
   const setTheme = (nextTheme) => {
-    const resolved = nextTheme === 'dark' ? 'dark' : 'light';
-    setThemeState(resolved);
+    if (!isTheme(nextTheme)) {
+      throw new Error(`Unknown theme: ${nextTheme}`);
+    }
+
+    applyThemeToDocument(nextTheme);
+    setThemeState(nextTheme);
     try {
-      window.localStorage.setItem(STORAGE_KEY, resolved);
+      window.localStorage.setItem(STORAGE_KEY, nextTheme);
     } catch {
       // Ignore storage write errors.
     }

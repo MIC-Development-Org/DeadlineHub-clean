@@ -450,7 +450,7 @@ export default function TaskList({ user }) {
             </div>
           </div>
         ) : (
-          <div className="border-y border-line-strong py-12 sm:py-16">
+          <div className="dh-surface-gradient border-y border-line-strong px-4 py-12 sm:py-16">
             <div className="flex items-start gap-4">
               <ClipboardList
                 aria-hidden="true"

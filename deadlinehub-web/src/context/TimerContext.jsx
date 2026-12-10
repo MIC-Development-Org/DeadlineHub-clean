@@ -6,9 +6,15 @@ import {
   useRef,
   useState,
 } from 'react';
+import {
+  DEFAULT_TIMER_BACKGROUNDS,
+  TIMER_BACKGROUNDS,
+} from './timerBackgrounds';
 
 const TimerContext = createContext(null);
 const ENVIRONMENT_STORAGE_KEY = 'deadlinehub-timer-environment';
+const AMBIENT_BACKGROUND_STORAGE_KEY = 'deadlinehub-timer-background-ambient';
+const ANIME_BACKGROUND_STORAGE_KEY = 'deadlinehub-timer-background-anime';
 const ENVIRONMENTS = ['minimal', 'ambient', 'anime'];
 
 function getInitialEnvironment() {
@@ -24,7 +30,28 @@ function getInitialEnvironment() {
   return 'minimal';
 }
 
-export function TimerProvider({ children, onSessionComplete }) {
+function getInitialBackground(environment, storageKey) {
+  if (typeof window === 'undefined') {
+    return DEFAULT_TIMER_BACKGROUNDS[environment];
+  }
+
+  try {
+    const saved = window.localStorage.getItem(storageKey);
+    if (TIMER_BACKGROUNDS[environment].some(({ id }) => id === saved)) {
+      return saved;
+    }
+  } catch {
+    // Keep the environment default when browser storage is unavailable.
+  }
+
+  return DEFAULT_TIMER_BACKGROUNDS[environment];
+}
+
+export function TimerProvider({
+  children,
+  onSessionComplete,
+  onSessionStart,
+}) {
   const [mode, setMode] = useState('pomodoro');
   const [duration, setDuration] = useState(25);
   const [customDuration, setCustomDuration] = useState('');
@@ -33,6 +60,12 @@ export function TimerProvider({ children, onSessionComplete }) {
   const [isActive, setIsActive] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
   const [environment, setEnvironmentState] = useState(getInitialEnvironment);
+  const [ambientBackground, setAmbientBackgroundState] = useState(() =>
+    getInitialBackground('ambient', AMBIENT_BACKGROUND_STORAGE_KEY)
+  );
+  const [animeBackground, setAnimeBackgroundState] = useState(() =>
+    getInitialBackground('anime', ANIME_BACKGROUND_STORAGE_KEY)
+  );
 
   const startedAt = useRef(null);
   const activeSince = useRef(null);
@@ -40,10 +73,15 @@ export function TimerProvider({ children, onSessionComplete }) {
   const pomodoroDeadline = useRef(null);
   const completed = useRef(false);
   const onSessionCompleteRef = useRef(onSessionComplete);
+  const onSessionStartRef = useRef(onSessionStart);
 
   useEffect(() => {
     onSessionCompleteRef.current = onSessionComplete;
   }, [onSessionComplete]);
+
+  useEffect(() => {
+    onSessionStartRef.current = onSessionStart;
+  }, [onSessionStart]);
 
   useEffect(() => {
     try {
@@ -52,6 +90,25 @@ export function TimerProvider({ children, onSessionComplete }) {
       // The selected environment still works for this session.
     }
   }, [environment]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        AMBIENT_BACKGROUND_STORAGE_KEY,
+        ambientBackground
+      );
+    } catch {
+      // The selected background still works for this session.
+    }
+  }, [ambientBackground]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(ANIME_BACKGROUND_STORAGE_KEY, animeBackground);
+    } catch {
+      // The selected background still works for this session.
+    }
+  }, [animeBackground]);
 
   const completePomodoro = useCallback(() => {
     if (completed.current || !startedAt.current) return;
@@ -115,6 +172,7 @@ export function TimerProvider({ children, onSessionComplete }) {
       if (!startedAt.current) {
         startedAt.current = new Date().toISOString();
         setHasStarted(true);
+        onSessionStartRef.current?.();
       }
 
       pomodoroDeadline.current = Date.now() + timeLeft * 1000;
@@ -124,6 +182,7 @@ export function TimerProvider({ children, onSessionComplete }) {
       if (!startedAt.current) {
         startedAt.current = new Date().toISOString();
         setHasStarted(true);
+        onSessionStartRef.current?.();
       }
     }
 
@@ -222,6 +281,18 @@ export function TimerProvider({ children, onSessionComplete }) {
     }
   };
 
+  const setAmbientBackground = (nextBackground) => {
+    if (TIMER_BACKGROUNDS.ambient.some(({ id }) => id === nextBackground)) {
+      setAmbientBackgroundState(nextBackground);
+    }
+  };
+
+  const setAnimeBackground = (nextBackground) => {
+    if (TIMER_BACKGROUNDS.anime.some(({ id }) => id === nextBackground)) {
+      setAnimeBackgroundState(nextBackground);
+    }
+  };
+
   return (
     <TimerContext.Provider
       value={{
@@ -235,6 +306,10 @@ export function TimerProvider({ children, onSessionComplete }) {
         hasStarted,
         environment,
         setEnvironment,
+        ambientBackground,
+        setAmbientBackground,
+        animeBackground,
+        setAnimeBackground,
         startTimer,
         pauseTimer,
         resetTimer,
