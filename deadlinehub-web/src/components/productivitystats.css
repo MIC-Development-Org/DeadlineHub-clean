@@ -113,33 +113,74 @@
 
 .streak-card {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 14px;
   margin-top: 24px;
-  padding: 18px;
+  padding: 20px;
   border: 1px solid var(--border-subtle);
   background: var(--bg-surface);
-  color: var(--status-warning);
 }
 
-.streak-card svg {
+.streak-card--active {
+  background: var(--status-warning-bg);
+}
+
+.streak-card__count {
   flex: 0 0 auto;
-  margin-top: 2px;
+  color: var(--status-warning);
+  font-family: var(--font-data);
+  font-size: clamp(2.5rem, 8vw, 3.5rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 0.9;
+}
+
+.streak-card__content {
+  min-width: 0;
+}
+
+.streak-card__empty-icon {
+  flex: 0 0 auto;
+  color: var(--status-warning);
 }
 
 .streak-card h3 {
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   letter-spacing: -0.015em;
   color: var(--text-primary);
   font-weight: 600;
 }
 
-.streak-card p {
+.streak-card__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--status-warning);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  line-height: 1.2;
+}
+
+.streak-card__label svg {
+  flex: 0 0 auto;
+}
+
+.streak-card__message {
   color: var(--text-secondary);
-  font-size: 13px;
-  margin-top: 5px;
+  font-size: 0.8125rem;
+  margin-top: 4px;
   line-height: 1.6;
+}
+
+@media (max-width: 480px) {
+  .streak-card {
+    gap: 12px;
+    padding: 16px;
+  }
 }
 
 @media (min-width: 1000px) {

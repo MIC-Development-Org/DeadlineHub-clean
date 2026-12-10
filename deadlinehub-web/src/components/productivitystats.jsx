@@ -1,8 +1,9 @@
 
 import { CheckCircle2, Clock, AlertCircle, TrendingUp, Flame } from 'lucide-react';
+import { calculateProductivityStreak } from '../utils/productivityStreak';
 import './productivitystats.css';
 
-export default function ProductivityStats({ tasks = [] }) {
+export default function ProductivityStats({ tasks = [], studySessions = [] }) {
   const totalTasks = tasks.length;
 
   const completedTasks = tasks.filter(
@@ -23,6 +24,7 @@ export default function ProductivityStats({ tasks = [] }) {
   const completionRate = totalTasks > 0
     ? Math.round((completedTasks / totalTasks) * 100)
     : 0;
+  const productivityStreak = calculateProductivityStreak(tasks, studySessions);
 
   const stats = [
     {
@@ -107,15 +109,44 @@ export default function ProductivityStats({ tasks = [] }) {
         </div>
       </section>
 
-      <div className="streak-card">
-        <Flame aria-hidden="true" size={26} />
-        <div>
-          <h3>Productivity streak</h3>
-          <p>
-            Streak tracking will be available once task completion dates are
-            recorded.
-          </p>
-        </div>
+      <div
+        className={`streak-card ${
+          productivityStreak > 0 ? 'streak-card--active' : ''
+        }`}
+      >
+        {productivityStreak > 0 ? (
+          <>
+            <strong className="streak-card__count" aria-hidden="true">
+              {productivityStreak}
+            </strong>
+            <div className="streak-card__content">
+              <h3>Productivity streak</h3>
+              <p className="streak-card__label">
+                <Flame aria-hidden="true" size={16} />
+                <span>{productivityStreak} DAY STREAK</span>
+              </p>
+              <p className="streak-card__message">
+                {productivityStreak === 1
+                  ? "You're building momentum. Keep it going!"
+                  : "You're on a roll! Keep the streak alive."}
+              </p>
+            </div>
+          </>
+        ) : (
+          <>
+            <Flame
+              className="streak-card__empty-icon"
+              aria-hidden="true"
+              size={20}
+            />
+            <div className="streak-card__content">
+              <h3>Productivity streak</h3>
+              <p className="streak-card__message">
+                Complete a task or finish a study session to start your streak.
+              </p>
+            </div>
+          </>
+        )}
       </div>
     </section>
   );

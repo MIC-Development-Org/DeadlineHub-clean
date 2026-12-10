@@ -5,9 +5,7 @@ import DeadlineCalendar from './calendar';
 import {
   Clock,
   BookOpen,
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight
+  CalendarDays
 } from 'lucide-react';
 import 'react-calendar/dist/Calendar.css';
 import { authFetch } from '../api';
@@ -48,7 +46,6 @@ export default function Dashboard({ studySessions = [], user }) {
     )
   ];
 
-  const [calendarMonth, setCalendarMonth] = useState(new Date());
   const completionByDate = {};
 
   tasks.forEach(task => {
@@ -74,8 +71,6 @@ export default function Dashboard({ studySessions = [], user }) {
     (sum, session) => sum + (session.duration_seconds || session.durationSeconds || 0), 0
   );
 
-  const totalStudyHours = (totalStudySeconds / 3600).toFixed(1);
-
   const currentMonthSessions = studySessions.filter(session => {
     const date = new Date(session.completed_at || session.completedAt);
     const now = new Date();
@@ -91,29 +86,6 @@ export default function Dashboard({ studySessions = [], user }) {
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
     return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
-  };
-
-  const year = calendarMonth.getFullYear();
-  const month = calendarMonth.getMonth();
-
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-  const firstDay = (new Date(year, month, 1).getDay() + 6) % 7;
-
-  const dailyStudy = {};
-
-  allStudySessions.forEach(session => {
-    const date = new Date(session.completed_at || session.completedAt);
-
-    if (date.getFullYear() === year && date.getMonth() === month) {
-      const day = date.getDate();
-      dailyStudy[day] = (dailyStudy[day] || 0) +
-        (session.duration_seconds || session.durationSeconds || 0);
-    }
-  });
-
-  const changeMonth = (amount) => {
-    setCalendarMonth(new Date(year, month + amount, 1));
   };
 
   return (
@@ -191,104 +163,6 @@ export default function Dashboard({ studySessions = [], user }) {
         </dl>
       </section>
 
-      <section aria-labelledby="monthly-study-heading" className="mb-12">
-        <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2
-              id="monthly-study-heading"
-              className="font-display text-3xl tracking-[-0.025em] text-ink-primary"
-            >
-              Monthly study activity
-            </h2>
-            <p className="mt-2 text-sm text-ink-secondary">
-              Daily focus time for the selected month.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => changeMonth(-1)}
-              aria-label="Previous month"
-              className="dh-icon-button border border-line-subtle"
-            >
-              <ChevronLeft aria-hidden="true" className="h-5 w-5" />
-            </button>
-            <span className="dh-data min-w-36 text-center text-xs text-ink-primary sm:text-sm">
-              {calendarMonth.toLocaleDateString('en-US', {
-                month: 'long',
-                year: 'numeric'
-              })}
-            </span>
-            <button
-              type="button"
-              onClick={() => changeMonth(1)}
-              disabled={year === new Date().getFullYear() &&
-                month === new Date().getMonth()}
-              aria-label="Next month"
-              className="dh-icon-button border border-line-subtle"
-            >
-              <ChevronRight aria-hidden="true" className="h-5 w-5" />
-            </button>
-          </div>
-        </header>
-
-        <div className="grid grid-cols-7 gap-1 border-y border-line-strong py-2 text-center sm:gap-2">
-          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
-            <div
-              key={day}
-              className="py-2 font-mono text-[10px] font-medium uppercase text-ink-secondary sm:text-xs"
-            >
-              {day}
-            </div>
-          ))}
-
-          {Array.from({ length: firstDay }).map((_, i) => (
-            <div key={`empty-${i}`} aria-hidden="true" />
-          ))}
-
-          {Array.from({ length: daysInMonth }, (_, i) => i + 1).map(day => {
-            const seconds = dailyStudy[day] || 0;
-
-            const intensity = seconds === 0
-              ? 'bg-[var(--heat-0)]'
-              : seconds < 1800
-                ? 'bg-[var(--heat-1)]'
-                : seconds < 3600
-                  ? 'bg-[var(--heat-2)]'
-                  : 'bg-[var(--heat-4)]';
-
-            const isMaxIntensity = seconds >= 3600;
-            const spokenDate = new Date(year, month, day).toLocaleDateString(
-              'en-US',
-              { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }
-            );
-
-            return (
-              <div
-                key={day}
-                title={`${day}: ${formatDuration(seconds)} studied`}
-                role="img"
-                aria-label={`${spokenDate}: ${formatDuration(seconds)} studied`}
-                className={`flex min-h-12 flex-col items-center justify-center border border-line-subtle/60 ${intensity}`}
-              >
-                <span className={`font-mono text-xs font-medium tabular-nums sm:text-sm ${isMaxIntensity ? 'text-white dark:text-canvas' : 'text-ink-primary'}`}>
-                  {day}
-                </span>
-                {seconds > 0 && (
-                  <span className={`font-mono text-[10px] tabular-nums sm:text-xs ${isMaxIntensity ? 'text-white dark:text-canvas' : 'text-ink-secondary'}`}>
-                    {Math.round(seconds / 60)}m
-                  </span>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        <p className="mt-3 text-xs text-ink-secondary">
-          Sage intensity shows study time; each date includes a spoken summary.
-        </p>
-      </section>
-
       <section aria-labelledby="recent-sessions-heading" className="mb-14">
         <header className="mb-4">
           <h2
@@ -338,8 +212,11 @@ export default function Dashboard({ studySessions = [], user }) {
         )}
       </section>
 
-      <ProductivityStats tasks={tasks} />
-      <ProductivityHeatmap completionByDate={completionByDate} />
+      <ProductivityStats tasks={tasks} studySessions={allStudySessions} />
+      <ProductivityHeatmap
+        completionByDate={completionByDate}
+        studySessions={allStudySessions}
+      />
       <DeadlineCalendar tasks={tasks} />
     </div>
   );
