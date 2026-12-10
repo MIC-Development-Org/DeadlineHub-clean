@@ -6,8 +6,6 @@ import {
   Eye,
   EyeOff,
   ArrowRight,
-  Sun,
-  Moon,
 } from 'lucide-react';
 import {
   getAuth,
@@ -22,7 +20,8 @@ import {
   GoogleAuthProvider,
 } from 'firebase/auth';
 import Logo from './Logo';
-import { useTheme } from '../context/ThemeContext';
+import ThemeSelector from './ThemeSelector';
+import './AuthMock.css';
 
 const AUTH_ERRORS = {
   'auth/invalid-credential': 'Incorrect email or password.',
@@ -76,10 +75,6 @@ export default function AuthMock() {
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
-
-  const { theme, toggleTheme } = useTheme();
-  const isDark = theme === 'dark';
-  const themeLabel = isDark ? 'Switch to light theme' : 'Switch to dark theme';
 
   const showAuthError = (err) => {
     // Closing the Google popup is not an error worth showing.
@@ -190,27 +185,18 @@ export default function AuthMock() {
   };
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-canvas text-ink-primary">
-      <header className="flex items-center justify-between border-b border-line-strong px-5 py-4 sm:px-8">
+    <div className="auth-screen dh-page-gradient flex min-h-[100svh] flex-col bg-canvas text-ink-primary">
+      <header className="auth-screen__header flex items-center justify-between border-b border-line-strong px-5 py-3 sm:px-8">
         <Logo size="md" />
-        <button
-          type="button"
-          onClick={toggleTheme}
-          aria-label={themeLabel}
-          aria-pressed={isDark}
-          title={themeLabel}
-          className="dh-icon-button border border-line-strong bg-surface"
-        >
-          {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-        </button>
+        <ThemeSelector compact />
       </header>
 
-      <main className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1.08fr)_minmax(24rem,0.92fr)]">
-        <section className="flex flex-col justify-center border-b border-line-subtle bg-rail px-6 py-10 sm:px-10 lg:border-b-0 lg:px-14 lg:py-16 xl:px-20">
-          <h1 className="dh-display max-w-[11ch] text-[2.6rem] sm:text-5xl lg:text-7xl xl:text-[5rem]">
+      <main className="auth-screen__main mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 md:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:grid-cols-2">
+        <section className="auth-screen__hero flex flex-col justify-center border-b border-line-subtle bg-rail px-6 py-6 sm:px-10 md:border-b-0 md:px-6 lg:px-10 xl:px-16">
+          <h1 className="auth-screen__hero-title dh-display max-w-[12ch] text-[2.25rem] sm:text-[2.75rem] md:text-[2.5rem] lg:text-[3.5rem] xl:text-[4.25rem]">
             Keep the semester <span className="text-accent-text">in view.</span>
           </h1>
-          <p className="mt-6 max-w-[44ch] text-base leading-relaxed text-ink-secondary">
+          <p className="mt-3 max-w-[44ch] text-base leading-relaxed text-ink-secondary">
             {isSignup
               ? 'Organize coursework, clubs, and study sessions in one calm workspace.'
               : 'Sign in to stay ahead of your deadlines and study sessions.'}
@@ -219,19 +205,19 @@ export default function AuthMock() {
 
         <section
           aria-labelledby="auth-heading"
-          className="flex items-center px-5 py-10 sm:px-10 lg:border-l lg:border-line-strong lg:px-12 xl:px-16"
+          className="auth-screen__form-panel flex items-center px-5 py-6 sm:px-8 md:px-5 lg:border-l lg:border-line-strong lg:px-8 xl:px-12"
         >
-          <div className="mx-auto w-full max-w-[440px]">
+          <div className="auth-screen__form-shell mx-auto w-full max-w-[440px]">
             <div
               role="group"
               aria-label="Authentication mode"
-              className="mb-7 flex border-b border-line-strong"
+              className="auth-screen__mode mb-3 flex border-b border-line-strong"
             >
               <button
                 type="button"
                 onClick={() => selectMode(false)}
                 aria-pressed={!isSignup}
-                className={`min-h-[46px] flex-1 border-b-2 px-3 text-left text-sm font-semibold transition-colors ${
+                className={`min-h-11 flex-1 border-b-2 px-3 text-left text-sm font-semibold transition-colors ${
                   !isSignup
                     ? 'border-accent text-ink-primary'
                     : 'border-transparent text-ink-secondary hover:text-ink-primary'
@@ -243,7 +229,7 @@ export default function AuthMock() {
                 type="button"
                 onClick={() => selectMode(true)}
                 aria-pressed={isSignup}
-                className={`min-h-[46px] flex-1 border-b-2 px-3 text-left text-sm font-semibold transition-colors ${
+                className={`min-h-11 flex-1 border-b-2 px-3 text-left text-sm font-semibold transition-colors ${
                   isSignup
                     ? 'border-accent text-ink-primary'
                     : 'border-transparent text-ink-secondary hover:text-ink-primary'
@@ -253,22 +239,22 @@ export default function AuthMock() {
               </button>
             </div>
 
-            <div className="mb-7">
-              <h2 id="auth-heading" className="dh-display text-4xl sm:text-[2.75rem]">
+            <div className="auth-screen__heading mb-3">
+              <h2 id="auth-heading" className="dh-display text-[2rem] leading-tight sm:text-[2.25rem]">
                 {isSignup ? 'Create your account' : 'Welcome back'}
               </h2>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="auth-screen__fields">
               {isSignup && (
                 <div>
                   <label
                     htmlFor="auth-username"
-                    className="dh-field-label text-xs uppercase tracking-[0.08em]"
+                    className="dh-field-label mb-1 text-xs uppercase tracking-[0.08em]"
                   >
                     Username
                   </label>
-                  <div className="flex min-h-12 items-center gap-3 border-b border-line-strong px-1 transition-colors focus-within:border-accent-text">
+                  <div className="flex min-h-11 items-center gap-3 border-b border-line-strong px-1 transition-colors focus-within:border-accent-text">
                     <User
                       aria-hidden="true"
                       className="h-4 w-4 shrink-0 text-ink-muted"
@@ -280,7 +266,7 @@ export default function AuthMock() {
                       placeholder="cosmic_otter67"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="w-full bg-transparent py-3 text-base text-ink-primary placeholder:text-ink-muted focus:outline-none"
+                      className="w-full bg-transparent py-2 text-base text-ink-primary placeholder:text-ink-muted focus:outline-none"
                       required
                     />
                   </div>
@@ -290,11 +276,11 @@ export default function AuthMock() {
               <div>
                 <label
                   htmlFor="auth-email"
-                  className="dh-field-label text-xs uppercase tracking-[0.08em]"
+                  className="dh-field-label mb-1 text-xs uppercase tracking-[0.08em]"
                 >
                   Email address
                 </label>
-                <div className="flex min-h-12 items-center gap-3 border-b border-line-strong px-1 transition-colors focus-within:border-accent-text">
+                <div className="flex min-h-11 items-center gap-3 border-b border-line-strong px-1 transition-colors focus-within:border-accent-text">
                   <Mail
                     aria-hidden="true"
                     className="h-4 w-4 shrink-0 text-ink-muted"
@@ -306,7 +292,7 @@ export default function AuthMock() {
                     placeholder="cosmicotter@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full bg-transparent py-3 text-base text-ink-primary placeholder:text-ink-muted focus:outline-none"
+                    className="w-full bg-transparent py-2 text-base text-ink-primary placeholder:text-ink-muted focus:outline-none"
                     required
                   />
                 </div>
@@ -315,11 +301,11 @@ export default function AuthMock() {
               <div>
                 <label
                   htmlFor="auth-password"
-                  className="dh-field-label text-xs uppercase tracking-[0.08em]"
+                  className="dh-field-label mb-1 text-xs uppercase tracking-[0.08em]"
                 >
                   Password
                 </label>
-                <div className="flex min-h-12 items-center gap-2 border-b border-line-strong pl-1 pr-0.5 transition-colors focus-within:border-accent-text">
+                <div className="flex min-h-11 items-center gap-2 border-b border-line-strong pl-1 pr-0.5 transition-colors focus-within:border-accent-text">
                   <LockKeyhole
                     aria-hidden="true"
                     className="h-4 w-4 shrink-0 text-ink-muted"
@@ -331,7 +317,7 @@ export default function AuthMock() {
                     placeholder={isSignup ? 'Create a password' : 'Enter your password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-transparent py-3 text-base text-ink-primary placeholder:text-ink-muted focus:outline-none"
+                    className="w-full bg-transparent py-2 text-base text-ink-primary placeholder:text-ink-muted focus:outline-none"
                     required
                   />
                   <button
@@ -345,7 +331,7 @@ export default function AuthMock() {
                   </button>
                 </div>
                 {isSignup && (
-                  <p className="mt-2 text-xs text-ink-secondary">
+                  <p className="mt-1 text-xs text-ink-secondary">
                     Use at least 8 characters.
                   </p>
                 )}
@@ -355,11 +341,11 @@ export default function AuthMock() {
                 <div>
                   <label
                     htmlFor="auth-confirm-password"
-                    className="dh-field-label text-xs uppercase tracking-[0.08em]"
+                    className="dh-field-label mb-1 text-xs uppercase tracking-[0.08em]"
                   >
                     Confirm password
                   </label>
-                  <div className="flex min-h-12 items-center gap-2 border-b border-line-strong pl-1 pr-0.5 transition-colors focus-within:border-accent-text">
+                  <div className="flex min-h-11 items-center gap-2 border-b border-line-strong pl-1 pr-0.5 transition-colors focus-within:border-accent-text">
                     <LockKeyhole
                       aria-hidden="true"
                       className="h-4 w-4 shrink-0 text-ink-muted"
@@ -371,7 +357,7 @@ export default function AuthMock() {
                       placeholder="Re-enter your password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="w-full bg-transparent py-3 text-base text-ink-primary placeholder:text-ink-muted focus:outline-none"
+                      className="w-full bg-transparent py-2 text-base text-ink-primary placeholder:text-ink-muted focus:outline-none"
                       required
                     />
                     <button
@@ -451,7 +437,7 @@ export default function AuthMock() {
               </button>
             </form>
 
-            <div className="my-6 flex items-center gap-3">
+            <div className="my-3 flex items-center gap-3">
               <div className="h-px flex-1 bg-line-subtle" />
               <span className="text-xs font-medium text-ink-muted">or</span>
               <div className="h-px flex-1 bg-line-subtle" />
@@ -467,7 +453,7 @@ export default function AuthMock() {
               Continue with Google
             </button>
 
-            <p className="mt-6 text-sm text-ink-secondary">
+            <p className="mt-3 text-sm text-ink-secondary">
               {isSignup ? 'Already have an account?' : 'New to DeadlineHub?'}
               <button
                 type="button"
@@ -481,7 +467,7 @@ export default function AuthMock() {
         </section>
       </main>
 
-      <footer className="border-t border-line-subtle px-5 py-4 text-center text-xs text-ink-muted sm:px-8">
+      <footer className="auth-screen__footer border-t border-line-subtle px-5 py-2 text-center text-xs text-ink-muted sm:px-8">
         <span>© 2026 DeadlineHub. Built for focused student semesters.</span>
       </footer>
     </div>

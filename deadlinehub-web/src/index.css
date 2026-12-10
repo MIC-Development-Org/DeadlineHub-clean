@@ -53,7 +53,7 @@
 :root {
   color-scheme: light;
 
-  /* Warm paper surfaces */
+  /* Light surfaces */
   --bg-canvas: #F3EEE3;
   --bg-rail: #E8E0D2;
   --bg-surface: #FBF8F1;
@@ -123,7 +123,7 @@
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.dark {
+:root[data-theme='dark'] {
   color-scheme: dark;
 
   /* Charcoal surfaces */
@@ -188,6 +188,147 @@
   --shadow-popover: 0 18px 42px -24px rgba(0, 0, 0, 0.72);
 }
 
+:root[data-theme='ocean'] {
+  color-scheme: dark;
+  --bg-canvas: #0C1626;
+  --bg-rail: #08111E;
+  --bg-surface: #102238;
+  --bg-elevated: #172C45;
+  --bg-subtle: #1C3853;
+  --border-subtle: #2B4561;
+  --border-strong: #54708C;
+  --text-primary: #EAF6FF;
+  --text-secondary: #C2D9EA;
+  --text-muted: #9BB8CE;
+  --palette-vermilion: #FF8D79;
+  --palette-vermilion-hover: #FFAA98;
+  --palette-vermilion-soft: #442C39;
+  --palette-vermilion-text: #FFB9A8;
+  --palette-cobalt: #53C8E8;
+  --palette-cobalt-soft: #173A50;
+  --palette-ochre: #E8C06E;
+  --palette-ochre-soft: #47391F;
+  --palette-sage: #6FC9AA;
+  --palette-sage-soft: #1C403B;
+  --accent: #20B8D4;
+  --accent-hover: #17A9C6;
+  --accent-soft: #153B4A;
+  --accent-text: #76E5F4;
+  --accent-fg: #06212B;
+  --status-success: #76D9B3;
+  --status-success-bg: #173C33;
+  --status-warning: #F0CB70;
+  --status-warning-bg: #493C22;
+  --status-danger: #FF9B8B;
+  --status-danger-bg: #482C36;
+  --cat-academic: var(--palette-cobalt);
+  --cat-academic-bg: var(--palette-cobalt-soft);
+  --cat-club: var(--palette-ochre);
+  --cat-club-bg: var(--palette-ochre-soft);
+  --cat-personal: var(--palette-sage);
+  --cat-personal-bg: var(--palette-sage-soft);
+  --heat-0: #16293B;
+  --heat-1: #184152;
+  --heat-2: #176078;
+  --heat-3: #2085A2;
+  --heat-4: #37C1D8;
+  --shadow-popover: 0 18px 42px -24px rgba(0, 0, 0, 0.72);
+}
+
+:root[data-theme='forest'] {
+  color-scheme: dark;
+  --bg-canvas: #101B17;
+  --bg-rail: #0B1411;
+  --bg-surface: #17241E;
+  --bg-elevated: #1F3028;
+  --bg-subtle: #273B31;
+  --border-subtle: #344C40;
+  --border-strong: #516B5A;
+  --text-primary: #E4F0E7;
+  --text-secondary: #BED3C4;
+  --text-muted: #97B29F;
+  --palette-vermilion: #F08E77;
+  --palette-vermilion-hover: #FFA994;
+  --palette-vermilion-soft: #482D33;
+  --palette-vermilion-text: #FFB2A0;
+  --palette-cobalt: #91BDEB;
+  --palette-cobalt-soft: #26384B;
+  --palette-ochre: #DFC16E;
+  --palette-ochre-soft: #4B4024;
+  --palette-sage: #74D09D;
+  --palette-sage-soft: #1E4334;
+  --accent: #62D5A9;
+  --accent-hover: #80E1BC;
+  --accent-soft: #1B4338;
+  --accent-text: #8DECC6;
+  --accent-fg: #09271E;
+  --status-success: #8AD7A4;
+  --status-success-bg: #1E4334;
+  --status-warning: #E8CB79;
+  --status-warning-bg: #473D23;
+  --status-danger: #F6A08A;
+  --status-danger-bg: #482D32;
+  --cat-academic: var(--palette-cobalt);
+  --cat-academic-bg: var(--palette-cobalt-soft);
+  --cat-club: var(--palette-ochre);
+  --cat-club-bg: var(--palette-ochre-soft);
+  --cat-personal: var(--palette-sage);
+  --cat-personal-bg: var(--palette-sage-soft);
+  --heat-0: #17261F;
+  --heat-1: #1D4031;
+  --heat-2: #286044;
+  --heat-3: #438A60;
+  --heat-4: #71D49B;
+  --shadow-popover: 0 18px 42px -24px rgba(0, 0, 0, 0.72);
+}
+
+:root[data-theme='rose'] {
+  color-scheme: light;
+  --bg-canvas: #F8EEF1;
+  --bg-rail: #EEDFE5;
+  --bg-surface: #FFF8FA;
+  --bg-elevated: #FFFCFD;
+  --bg-subtle: #F3E4E9;
+  --border-subtle: #DCC6CF;
+  --border-strong: #AC8997;
+  --text-primary: #35232B;
+  --text-secondary: #654A57;
+  --text-muted: #806575;
+  --palette-vermilion: #AE5464;
+  --palette-vermilion-hover: #913F55;
+  --palette-vermilion-soft: #F2DDE2;
+  --palette-vermilion-text: #85364D;
+  --palette-cobalt: #4C5F86;
+  --palette-cobalt-soft: #E4E9F1;
+  --palette-ochre: #82623A;
+  --palette-ochre-soft: #F1E6D8;
+  --palette-sage: #765770;
+  --palette-sage-soft: #EEE5EF;
+  --accent: #873950;
+  --accent-hover: #702A41;
+  --accent-soft: #F0DBE2;
+  --accent-text: #7B304A;
+  --accent-fg: #FFF7FA;
+  --status-success: #376A54;
+  --status-success-bg: #E1EDE5;
+  --status-warning: #79531F;
+  --status-warning-bg: #F1E5D4;
+  --status-danger: #88374F;
+  --status-danger-bg: #F4E0E6;
+  --cat-academic: var(--palette-cobalt);
+  --cat-academic-bg: var(--palette-cobalt-soft);
+  --cat-club: var(--palette-ochre);
+  --cat-club-bg: var(--palette-ochre-soft);
+  --cat-personal: var(--palette-sage);
+  --cat-personal-bg: var(--palette-sage-soft);
+  --heat-0: #F0E3E8;
+  --heat-1: #E5D0DA;
+  --heat-2: #CCA8B8;
+  --heat-3: #A87189;
+  --heat-4: #75465E;
+  --shadow-popover: 0 12px 28px -12px rgba(53, 35, 43, 0.24);
+}
+
 @layer base {
   html {
     font-family: var(--font-interface);
@@ -221,6 +362,82 @@
 }
 
 @layer components {
+  .workspace-sidebar {
+    background-color: var(--bg-rail);
+    background-image: linear-gradient(
+      145deg,
+      var(--bg-elevated),
+      var(--bg-surface) 54%,
+      var(--bg-rail)
+    );
+    backdrop-filter: blur(18px) saturate(116%);
+  }
+
+  @supports (background-color: color-mix(in srgb, var(--bg-rail) 42%, transparent)) {
+    .workspace-sidebar {
+      background-color: color-mix(in srgb, var(--bg-rail) 42%, transparent);
+      background-image:
+        linear-gradient(
+          145deg,
+          color-mix(in srgb, var(--accent) 10%, transparent),
+          transparent 68%
+        ),
+        linear-gradient(
+          145deg,
+          color-mix(in srgb, var(--bg-elevated) 18%, transparent),
+          color-mix(in srgb, var(--bg-surface) 12%, transparent) 54%,
+          color-mix(in srgb, var(--bg-rail) 4%, transparent)
+        );
+    }
+  }
+
+  .dh-page-gradient {
+    background-color: var(--bg-canvas);
+    background-image: linear-gradient(
+        145deg,
+        var(--bg-elevated),
+        var(--bg-canvas) 56%,
+        var(--bg-subtle)
+    );
+  }
+
+  .dh-surface-gradient {
+    background-color: var(--bg-surface);
+    background-image: linear-gradient(
+        145deg,
+        var(--bg-elevated),
+        var(--bg-surface) 62%,
+        var(--bg-subtle)
+    );
+  }
+
+  @supports (background-color: color-mix(in srgb, var(--bg-canvas) 80%, transparent)) {
+    .dh-page-gradient {
+        background-image:
+          linear-gradient(
+            135deg,
+            color-mix(in srgb, var(--accent-soft) 14%, transparent),
+            transparent 58%
+          ),
+          linear-gradient(
+            180deg,
+            var(--bg-elevated),
+            var(--bg-canvas) 56%,
+            var(--bg-subtle)
+          );
+    }
+
+    .dh-surface-gradient {
+        background-image:
+          linear-gradient(
+            140deg,
+            color-mix(in srgb, var(--accent-soft) 24%, transparent),
+            transparent 70%
+          ),
+          linear-gradient(180deg, var(--bg-elevated), var(--bg-surface) 68%, var(--bg-subtle));
+    }
+  }
+
   .dh-display {
     font-family: var(--font-display);
     font-weight: 600;
@@ -379,5 +596,9 @@
     scroll-behavior: auto !important;
     transition-duration: 120ms !important;
     animation-iteration-count: 1 !important;
+  }
+
+  .workspace-sidebar {
+    transition: none !important;
   }
 }

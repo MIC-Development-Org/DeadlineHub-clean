@@ -1,4 +1,15 @@
 export default function Logo({ size = 'md' }) {
+  if (size === 'icon') {
+    return (
+      <span
+        aria-hidden="true"
+        className="inline-grid h-9 w-9 shrink-0 place-items-center rounded-control border border-line-strong bg-surface font-display text-2xl font-semibold leading-none tracking-[-0.03em] text-accent-text"
+      >
+        D
+      </span>
+    );
+  }
+
   const isSmall = size === 'sm';
 
   return (
