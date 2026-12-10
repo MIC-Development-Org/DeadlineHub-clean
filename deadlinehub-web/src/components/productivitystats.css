@@ -1,127 +1,168 @@
-
 .productivity-container {
   width: 100%;
-  margin-bottom: 28px;
+  margin-bottom: 3.5rem;
 }
 
 .productivity-container h2 {
-  font-size: 24px;
-  font-weight: 700;
-  color: #1f2937;
+  font-family: var(--font-display);
+  font-size: 1.875rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  color: var(--text-primary);
 }
 
 .productivity-subtitle {
-  color: #6b7280;
-  margin: 6px 0 20px;
+  max-width: 46rem;
+  color: var(--text-secondary);
+  margin: 8px 0 0;
   font-size: 14px;
 }
 
 .productivity-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-}
-
-.productivity-card,
-.completion-card,
-.streak-card {
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 14px;
-  padding: 20px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 28px;
+  border-top: 1px solid var(--border-strong);
 }
 
 .productivity-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  min-height: 104px;
+  padding: 18px 4px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .productivity-card p,
 .completion-heading p {
-  color: #6b7280;
-  font-size: 13px;
+  color: var(--text-secondary);
+  font-size: 14px;
 }
 
 .productivity-card h3 {
-  font-size: 28px;
-  margin-top: 8px;
-  font-weight: 700;
+  margin-top: 7px;
+  font-family: var(--font-data);
+  font-size: 1.875rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 .productivity-icon {
-  padding: 12px;
-  border-radius: 12px;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-control);
 }
 
-.productivity-icon.blue { background: #dbeafe; color: #2563eb; }
-.productivity-icon.green { background: #dcfce7; color: #16a34a; }
-.productivity-icon.orange { background: #ffedd5; color: #ea580c; }
-.productivity-icon.red { background: #fee2e2; color: #dc2626; }
+.productivity-icon.blue { background: var(--accent-soft); color: var(--accent-text); }
+.productivity-icon.green { background: var(--status-success-bg); color: var(--status-success); }
+.productivity-icon.orange { background: var(--status-warning-bg); color: var(--status-warning); }
+.productivity-icon.red { background: var(--status-danger-bg); color: var(--status-danger); }
 
 .completion-card {
-  margin-top: 20px;
+  margin-top: 26px;
+  padding: 20px 0;
+  border-top: 1px solid var(--border-strong);
+  border-bottom: 1px solid var(--border-strong);
 }
 
 .completion-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 16px;
+  gap: 16px;
 }
 
 .completion-heading h3 {
+  font-family: var(--font-interface);
+  font-size: 1rem;
   font-weight: 650;
+  color: var(--text-primary);
 }
 
 .completion-heading strong {
-  font-size: 24px;
-  color: #2563eb;
+  flex-shrink: 0;
+  font-family: var(--font-data);
+  font-size: 1.5rem;
+  font-weight: 500;
+  color: var(--accent-text);
+  font-variant-numeric: tabular-nums;
 }
 
 .progress-track {
-  height: 10px;
-  background: #f3f4f6;
-  border-radius: 20px;
+  height: 8px;
+  margin-top: 16px;
+  background: var(--bg-subtle);
+  border-radius: 2px;
   overflow: hidden;
 }
 
 .progress-fill {
   height: 100%;
-  background: #2563eb;
-  border-radius: 20px;
-  transition: width 0.3s ease;
+  background: var(--accent);
+  transition: width 180ms ease-out;
 }
 
 .streak-card {
   display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-top: 20px;
-  color: #ea580c;
+  align-items: flex-start;
+  gap: 14px;
+  margin-top: 24px;
+  padding: 18px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--status-warning);
+}
+
+.streak-card svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
 }
 
 .streak-card h3 {
-  color: #1f2937;
-  font-weight: 650;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+  font-weight: 600;
 }
 
 .streak-card p {
-  color: #6b7280;
+  color: var(--text-secondary);
   font-size: 13px;
   margin-top: 5px;
+  line-height: 1.6;
+}
+
+@media (min-width: 1000px) {
+  .productivity-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 22px;
+  }
 }
 
 @media (max-width: 750px) {
   .productivity-grid {
-    grid-template-columns: repeat(2, 1fr);
+    column-gap: 18px;
   }
 }
 
-@media (max-width: 400px) {
+@media (max-width: 360px) {
   .productivity-grid {
     grid-template-columns: 1fr;
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .progress-fill {
+    transition: none;
+  }
+}

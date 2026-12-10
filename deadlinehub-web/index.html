@@ -3,11 +3,48 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>deadlinehub-web</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>DeadlineHub</title>
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var theme = 'light';
+        try {
+          var saved = localStorage.getItem('deadlinehub-theme');
+          var validThemes = ['light', 'dark', 'ocean', 'forest', 'rose'];
+          if (saved === 'warm-paper') {
+            theme = 'light';
+            try {
+              localStorage.setItem('deadlinehub-theme', 'light');
+            } catch (e) {
+              // The fallback still applies even when storage is unavailable.
+            }
+          } else if (validThemes.indexOf(saved) !== -1) {
+            theme = saved;
+          } else if (
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches
+          ) {
+            theme = 'dark';
+          }
+        } catch (e) {
+          if (
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches
+          ) {
+            theme = 'dark';
+          }
+        }
+
+        var isDark = theme === 'dark' || theme === 'ocean' || theme === 'forest';
+        root.dataset.theme = theme;
+        root.classList.toggle('dark', isDark);
+        root.style.colorScheme = isDark ? 'dark' : 'light';
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
-  </body>
+</body>
 </html>

@@ -142,7 +142,7 @@ export default function ProductivityHeatmap({
               <circle
                 cx={point.x}
                 cy={point.y}
-                r="11"
+                r="5"
                 fill="transparent"
                 className="cursor-pointer"
                 onClick={() => setSelectedDate(point.dateKey)}
