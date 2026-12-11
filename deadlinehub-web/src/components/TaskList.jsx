@@ -237,9 +237,6 @@ export default function TaskList({ user }) {
           <h1 className="dh-display text-5xl text-ink-primary sm:text-6xl">
             Tasks
           </h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-ink-secondary sm:text-base">
-            Keep coursework, club plans and personal deadlines moving forward.
-          </p>
         </div>
 
         <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
@@ -450,7 +447,7 @@ export default function TaskList({ user }) {
             </div>
           </div>
         ) : (
-          <div className="dh-surface-gradient border-y border-line-strong px-4 py-12 sm:py-16">
+          <div className="bg-elevated border-y border-line-strong px-4 py-12 sm:py-16">
             <div className="flex items-start gap-4">
               <ClipboardList
                 aria-hidden="true"

@@ -94,10 +94,9 @@ export default function Dashboard({ studySessions = [], user }) {
         <h1 className="font-display text-4xl leading-none tracking-[-0.03em] text-ink-primary sm:text-5xl">
           Dashboard
         </h1>
-        <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-secondary">
-          Review task progress, study time, and the dates shaping your semester.
-        </p>
       </header>
+
+      <DeadlineCalendar tasks={tasks} />
 
       <section aria-label="Task overview" className="mb-12">
         <dl className="grid divide-y divide-line-subtle border-y border-line-strong sm:grid-cols-3 sm:divide-x sm:divide-y-0">
@@ -217,7 +216,6 @@ export default function Dashboard({ studySessions = [], user }) {
         completionByDate={completionByDate}
         studySessions={allStudySessions}
       />
-      <DeadlineCalendar tasks={tasks} />
     </div>
   );
 }

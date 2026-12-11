@@ -437,14 +437,22 @@
     var(--timer-paper);
 }
 
-.timer-screen--minimal .timer-stage::before {
+.timer-screen--minimal .timer-readout {
+  position: relative;
+  z-index: 0;
+}
+
+.timer-screen--minimal .timer-readout::before {
   border: 1px solid var(--timer-line);
   content: '';
   height: min(46vw, 34rem);
+  left: 50%;
   pointer-events: none;
   position: absolute;
-  transform: rotate(45deg);
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(45deg);
   width: min(46vw, 34rem);
+  z-index: -1;
 }
 
 /* Ambient turns the image into an enveloping forest study; the scrim is functional contrast. */
