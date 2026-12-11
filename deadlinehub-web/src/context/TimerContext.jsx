@@ -113,17 +113,20 @@ export function TimerProvider({
   const completePomodoro = useCallback(() => {
     if (completed.current || !startedAt.current) return;
 
+    const sessionStartedAt = startedAt.current;
     completed.current = true;
     pomodoroDeadline.current = null;
+    startedAt.current = null;
     setTimeLeft(0);
     setIsActive(false);
+    setHasStarted(false);
 
     onSessionCompleteRef.current?.({
       id: crypto.randomUUID(),
       type: 'pomodoro',
       durationMinutes: duration,
       durationSeconds: duration * 60,
-      startedAt: startedAt.current,
+      startedAt: sessionStartedAt,
       completedAt: new Date().toISOString(),
     });
 
@@ -263,13 +266,7 @@ export function TimerProvider({
   };
 
   const switchMode = (newMode) => {
-    if (
-      isActive ||
-      startedAt.current ||
-      stopwatchElapsed.current > 0
-    ) {
-      return;
-    }
+    if (isActive || newMode === mode) return;
 
     setMode(newMode);
     resetTimer();

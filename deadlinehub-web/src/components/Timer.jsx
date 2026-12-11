@@ -377,7 +377,7 @@ export default function Timer({
                 <button
                   type="button"
                   onClick={() => switchMode('pomodoro')}
-                  disabled={isActive || hasStarted}
+                  disabled={isActive}
                   aria-pressed={mode === 'pomodoro'}
                   className={`timer-mode-switcher__option ${
                     mode === 'pomodoro'
@@ -391,7 +391,7 @@ export default function Timer({
                 <button
                   type="button"
                   onClick={() => switchMode('stopwatch')}
-                  disabled={isActive || hasStarted}
+                  disabled={isActive}
                   aria-pressed={mode === 'stopwatch'}
                   className={`timer-mode-switcher__option ${
                     mode === 'stopwatch'
