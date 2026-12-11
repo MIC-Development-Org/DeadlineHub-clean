@@ -27,7 +27,7 @@ function formatTime(seconds, mode) {
   const minutes = Math.floor((seconds % 3600) / 60);
   const secs = seconds % 60;
 
-  if (mode === 'stopwatch') {
+  if (mode === 'stopwatch' || hours > 0) {
     return [
       String(hours).padStart(2, '0'),
       String(minutes).padStart(2, '0'),
@@ -263,9 +263,6 @@ export default function Timer({
           <header className="timer-screen__header">
             <div className="timer-screen__intro">
               <h2 className="timer-screen__title">Study Timer</h2>
-              <p className="timer-screen__description">
-                Set a focus block or track your own study rhythm.
-              </p>
               <button
                 id="timer-focus-launch"
                 type="button"

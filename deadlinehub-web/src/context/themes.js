@@ -2,12 +2,12 @@ export const THEMES = [
   {
     id: 'light',
     label: 'Light',
-    swatches: ['#F3EEE3', '#C64532', '#315AA6', '#4F6F55'],
+    swatches: ['#F5F7EB', '#8EA348', '#6A7D42', '#DDE4CD'],
   },
   {
     id: 'dark',
     label: 'Dark',
-    swatches: ['#23231F', '#F1E8D8', '#EE7055', '#90A9E8'],
+    swatches: ['#1B1C1B', '#A5C56B', '#809B4C', '#41443D'],
   },
   {
     id: 'ocean',

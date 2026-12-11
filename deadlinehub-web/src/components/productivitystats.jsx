@@ -60,9 +60,6 @@ export default function ProductivityStats({ tasks = [], studySessions = [] }) {
     >
       <header className="productivity-heading">
         <h2 id="productivity-heading">Productivity overview</h2>
-        <p className="productivity-subtitle">
-          Track your progress and stay on top of your deadlines.
-        </p>
       </header>
 
       <div className="productivity-grid">

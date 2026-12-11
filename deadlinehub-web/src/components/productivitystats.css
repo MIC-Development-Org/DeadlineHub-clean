@@ -12,13 +12,6 @@
   color: var(--text-primary);
 }
 
-.productivity-subtitle {
-  max-width: 46rem;
-  color: var(--text-secondary);
-  margin: 8px 0 0;
-  font-size: 14px;
-}
-
 .productivity-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -122,7 +115,7 @@
 }
 
 .streak-card--active {
-  background: var(--status-warning-bg);
+  background: var(--bg-elevated);
 }
 
 .streak-card__count {
