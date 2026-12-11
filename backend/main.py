@@ -1,6 +1,7 @@
 import os
+import re
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
 import firebase_admin
@@ -355,38 +356,47 @@ def parse_task_with_ai(
     payload: PromptSchema,
     user_id: str = Depends(get_current_user),
 ):
-    system_instruction = """
-    You are a task management assistant. Extract the task details from the user's prompt.
-    Return ONLY a JSON object with the following keys:
+    # Use local date context (IST = UTC+5:30) with weekday so relative days resolve accurately
+    ist = timezone(timedelta(hours=5, minutes=30))
+    now_local = datetime.now(ist)
+    today_context = now_local.strftime("%A, %Y-%m-%d")
+
+    system_instruction = f"""
+    You are a task management assistant. Today is {today_context}.
+    Extract the task details from the user's prompt.
+    If the user mentions a relative day or date (such as "today", "tomorrow", "by Friday", or "next week"), calculate the exact calendar date based on today ({today_context}) and return it in YYYY-MM-DD format.
+    Return ONLY a JSON object with these keys:
     - title (string)
-    - category (string: strictly choose from "Academic", "Club", or "Personal")
-    - priority (string: strictly choose from "High", "Medium", or "Low")
-    - due_date (string: YYYY-MM-DD format, or null if not mentioned)
-    - estimated_hours (integer: guess based on task complexity if not mentioned, default 1)
+    - category (string: strictly "Academic", "Club", or "Personal")
+    - priority (string: strictly "High", "Medium", or "Low")
+    - due_date (string in YYYY-MM-DD format, or null if no date/day is mentioned)
+    - estimated_hours (integer: estimate based on task complexity if not mentioned, default 1)
     """
     if client is None:
         raise HTTPException(
             status_code=503,
-            detail="Gemini API key is not configured"
+            detail="Gemini API key is not configured",
         )
     try:
         response = client.models.generate_content(
-            model='gemini-3.8-flash',
+            model="gemini-3.5-flash-lite",
             contents=payload.prompt,
             config=types.GenerateContentConfig(
                 system_instruction=system_instruction,
                 response_mime_type="application/json",
-                temperature=0.1
-            )
+                temperature=0.1,
+            ),
         )
-        return json.loads(response.text)
+        data = json.loads(response.text)
+
+        # Ensure due_date is strictly YYYY-MM-DD or None for <input type="date">
+        raw_date = str(data.get("due_date") or "").strip()
+        data["due_date"] = raw_date if re.match(r"^\d{4}-\d{2}-\d{2}$", raw_date) else None
+
+        return data
     except Exception as e:
-        print(f"API Error or High Demand: {e}")
-        # Fallback Mock Data so the frontend team is never blocked
-        return {
-            "title": f"Hardcoded Fallback: {payload.prompt[:20]}...",
-            "category": "Academic",
-            "priority": "High",
-            "due_date": "2026-11-06",
-            "estimated_hours": 2
-        }
+        print(f"Gemini parse error: {e}")
+        raise HTTPException(
+            status_code=502,
+            detail="Failed to parse task with AI. Please try again or fill manually.",
+        )
