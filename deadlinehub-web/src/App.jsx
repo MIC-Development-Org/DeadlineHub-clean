@@ -59,7 +59,17 @@ function getInitialSidebarCollapsed() {
 function AppShell() {
   const [authUser, setAuthUser] = useState(null);
   const [authReady, setAuthReady] = useState(false);
-  const [activeTab, setActiveTab] = useState('tasks');
+  const [activeTab, setActiveTab] = useState(() => {
+    try {
+      const savedTab = localStorage.getItem('deadlinehub-active-tab');
+
+      return ['dashboard', 'tasks', 'timer'].includes(savedTab)
+        ? savedTab
+        : 'tasks';
+    } catch {
+      return 'tasks';
+    }
+  });
   const [studySessions, setStudySessions] = useState([]);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(
     getInitialSidebarCollapsed
@@ -77,10 +87,18 @@ function AppShell() {
     return unsubscribe;
   }, []);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem('deadlinehub-active-tab', activeTab);
+    } catch {
+      // Tab persistence is unavailable, but navigation still works.
+    }
+  }, [activeTab]);
+
   const handleLogout = async () => {
     await signOut(getAuth());
     setStudySessions([]);
-    setActiveTab('tasks');
+    localStorage.removeItem('deadlinehub-active-tab');
   };
 
   const updateSidebarCollapsed = (collapsed) => {
