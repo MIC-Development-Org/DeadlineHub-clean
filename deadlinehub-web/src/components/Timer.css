@@ -265,12 +265,19 @@
 }
 
 .timer-duration {
-  margin: clamp(1.5rem, 4vw, 3rem) auto 0;
+  margin: clamp(1.25rem, 3vw, 2.25rem) auto 0;
   max-width: 43rem;
 }
 
 .timer-duration__label {
-  margin-bottom: 0.8rem;
+  margin-bottom: 0.65rem;
+}
+
+.timer-duration__row {
+  align-items: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .timer-duration__presets {
@@ -283,8 +290,9 @@
   background: transparent;
   border: 1px solid var(--timer-line);
   color: var(--timer-ink);
-  min-height: 2.5rem;
-  padding: 0.35rem 0.75rem;
+  min-height: 2.65rem;
+  padding: 0.35rem 0.8rem;
+  white-space: nowrap;
 }
 
 .timer-duration__preset:hover,
@@ -294,22 +302,11 @@
 }
 
 .timer-duration__custom {
-  align-items: end;
+  align-items: stretch;
   display: flex;
-  gap: 0.6rem;
-  margin-top: 0.85rem;
-}
-
-.timer-duration__input-wrap {
-  flex: 1;
-  max-width: 15rem;
-}
-
-.timer-duration__input-label {
-  color: var(--timer-ink-muted);
-  display: block;
-  font-size: 0.78rem;
-  margin-bottom: 0.35rem;
+  flex: 1 1 13rem;
+  gap: 0.5rem;
+  margin-top: 0;
 }
 
 .timer-duration__input {
@@ -317,7 +314,9 @@
   border: 1px solid var(--timer-line);
   border-radius: 0;
   color: var(--timer-ink);
-  min-height: 2.7rem;
+  flex: 1 1 auto;
+  min-height: 2.65rem;
+  min-width: 7.5rem;
   outline: 0;
   padding: 0.45rem 0.65rem;
   width: 100%;
@@ -330,8 +329,9 @@
 .timer-duration__apply {
   background: var(--timer-accent);
   color: var(--timer-action-ink);
-  min-height: 2.7rem;
+  min-height: 2.65rem;
   padding: 0.45rem 0.9rem;
+  white-space: nowrap;
 }
 
 .timer-readout {
@@ -430,38 +430,52 @@
 }
 
 /* Minimal is the quiet, architectural focus room: paper, charcoal, proportion. */
-/* Minimal is the quiet, architectural focus room: paper, charcoal, proportion. */
-.timer-screen--minimal {
+.timer-screen--minimal:not(.timer-screen--focus) {
   background: var(--timer-paper);
+  height: auto;
+  min-height: 100%;
 }
 
 .timer-screen--minimal .timer-screen__header {
   border-bottom: 1px solid var(--timer-line);
 }
 
+.timer-screen--minimal .timer-stage {
+  align-items: flex-start;
+}
+
+.timer-screen--minimal .timer-stage__content {
+  margin-block: auto;
+}
+
 .timer-screen--minimal .timer-readout {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin: clamp(2rem, 5vh, 4rem) auto 0;
+  padding: clamp(2.25rem, 3.2vw, 3.25rem) clamp(4rem, 6vw, 6.5rem);
   position: relative;
+  width: fit-content;
   z-index: 0;
+}
+
+.timer-screen--minimal .timer-readout__label {
+  padding-left: 0.045em;
 }
 
 .timer-screen--minimal .timer-readout__time {
-  display: inline-block;
-  padding-left: 0.09em;
-  position: relative;
-  z-index: 0;
+  line-height: 0.88;
+  padding-left: 0.045em;
 }
 
-.timer-screen--minimal .timer-readout__time::before {
+.timer-screen--minimal .timer-readout::before {
   border: 1px solid var(--timer-line);
+  border-radius: 50%;
   content: '';
-  height: clamp(14.5rem, 36vw, 27rem);
-  left: 50%;
+  inset: 0;
   pointer-events: none;
   position: absolute;
-  top: 50%;
-  /* scaleY(0.62) keeps the diamond wide enough for 25:00 without shooting up into the controls */
-  transform: translate(-50%, -50%) scaleY(0.62) rotate(45deg);
-  width: clamp(14.5rem, 36vw, 27rem);
   z-index: -1;
 }
 
@@ -619,12 +633,6 @@
 }
 
 @media (max-width: 700px) {
-  .timer-screen {
-    grid-template-rows: auto minmax(0, 1fr);
-    height: 100%;
-    min-height: 0;
-  }
-
   .timer-screen--minimal {
     background: var(--timer-paper);
   }
@@ -634,8 +642,13 @@
     padding-bottom: 1.25rem;
   }
 
+  .timer-screen--minimal .timer-readout {
+    margin: 1.5rem auto 0;
+    padding: 1.65rem 2.25rem;
+  }
+
   .timer-screen--minimal .timer-readout__time {
-    padding-left: 0.07em;
+    padding-left: 0.035em;
   }
 
   .timer-screen__header {
@@ -654,8 +667,6 @@
     padding-inline: 0.2rem;
   }
   .timer-stage { padding-top: 1rem; }
-  .timer-duration__custom { align-items: stretch; flex-direction: column; }
-  .timer-duration__input-wrap { max-width: none; }
   .timer-stage__content::before,
   .timer-stage__content::after { display: none; }
 }
@@ -721,17 +732,13 @@
     margin-bottom: 0.35rem;
   }
 
+  .timer-screen:is(.timer-screen--ambient, .timer-screen--anime) .timer-duration__row {
+    gap: 0.4rem;
+  }
+
   .timer-screen:is(.timer-screen--ambient, .timer-screen--anime) .timer-duration__preset {
     min-height: 2rem;
     padding-block: 0.25rem;
-  }
-
-  .timer-screen:is(.timer-screen--ambient, .timer-screen--anime) .timer-duration__custom {
-    margin-top: 0.45rem;
-  }
-
-  .timer-screen:is(.timer-screen--ambient, .timer-screen--anime) .timer-duration__input-label {
-    display: none;
   }
 
   .timer-screen:is(.timer-screen--ambient, .timer-screen--anime) .timer-duration__input,
@@ -858,10 +865,14 @@
     margin-top: 0.25rem;
   }
 
+  .timer-screen:is(.timer-screen--ambient, .timer-screen--anime) .timer-duration__row {
+    gap: 0.25rem;
+  }
+
   .timer-screen:is(.timer-screen--ambient, .timer-screen--anime) .timer-duration__presets {
     display: grid;
     gap: 0.2rem;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .timer-screen:is(.timer-screen--ambient, .timer-screen--anime) .timer-duration__preset {
@@ -871,14 +882,8 @@
   }
 
   .timer-screen:is(.timer-screen--ambient, .timer-screen--anime) .timer-duration__custom {
-    align-items: end;
-    flex-direction: row;
     gap: 0.35rem;
-    margin-top: 0.25rem;
-  }
-
-  .timer-screen:is(.timer-screen--ambient, .timer-screen--anime) .timer-duration__input-label {
-    display: none;
+    margin-top: 0;
   }
 
   .timer-screen:is(.timer-screen--ambient, .timer-screen--anime) .timer-duration__input,
@@ -1023,11 +1028,7 @@
   }
 
   .timer-screen:is(.timer-screen--ambient, .timer-screen--anime) .timer-duration__custom {
-    margin-top: 0.2rem;
-  }
-
-  .timer-screen:is(.timer-screen--ambient, .timer-screen--anime) .timer-duration__input-label {
-    display: none;
+    margin-top: 0;
   }
 
   .timer-screen:is(.timer-screen--ambient, .timer-screen--anime) .timer-duration__input,
@@ -1289,9 +1290,15 @@
     width: 100%;
   }
 
+  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-duration__row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
   .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-duration__presets {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.5rem;
   }
 
@@ -1303,21 +1310,12 @@
   }
 
   .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-duration__custom {
-    align-items: end;
+    align-items: stretch;
     display: grid;
+    flex: none;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.5rem;
-    margin-top: 0.75rem;
-  }
-
-  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-duration__input-wrap {
-    max-width: none;
-    min-width: 0;
-  }
-
-  .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-duration__input-label {
-    display: block;
-    font-size: 0.8rem;
+    margin-top: 0;
   }
 
   .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-duration__input,
@@ -1326,7 +1324,7 @@
   }
 
   .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-duration__apply {
-    white-space: normal;
+    white-space: nowrap;
   }
 
   .timer-readout {

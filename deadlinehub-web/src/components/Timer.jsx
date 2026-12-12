@@ -136,7 +136,7 @@ export default function Timer({
   useEffect(() => {
     if (!isFocusMode) return undefined;
 
-    const handleKeyDown = event => {
+    const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
         if (!document.fullscreenElement) event.preventDefault();
         exitFocusMode();
@@ -407,61 +407,59 @@ export default function Timer({
                   className="timer-duration"
                 >
                   <p className="timer-duration__label">Focus duration</p>
-                  <div className="timer-duration__presets">
-                    {[15, 25, 30, 45, 60].map((minutes) => (
-                      <button
-                        key={minutes}
-                        type="button"
-                        onClick={() => changeDuration(minutes)}
-                        disabled={isActive || hasStarted}
-                        aria-pressed={duration === minutes}
-                        className={`timer-duration__preset ${
-                          duration === minutes
-                            ? 'timer-duration__preset--active'
-                            : ''
-                        }`}
-                      >
-                        {minutes} min
-                      </button>
-                    ))}
-                  </div>
+                  <div className="timer-duration__row">
+                    <div className="timer-duration__presets">
+                      {[5, 15, 30, 60].map((minutes) => (
+                        <button
+                          key={minutes}
+                          type="button"
+                          onClick={() => changeDuration(minutes)}
+                          disabled={isActive || hasStarted}
+                          aria-pressed={duration === minutes}
+                          className={`timer-duration__preset ${
+                            duration === minutes
+                              ? 'timer-duration__preset--active'
+                              : ''
+                          }`}
+                        >
+                          {minutes} min
+                        </button>
+                      ))}
+                    </div>
 
-                  <div className="timer-duration__custom">
-                    <div className="timer-duration__input-wrap">
-                      <label
-                        htmlFor="custom-timer-duration"
-                        className="timer-duration__input-label"
-                      >
-                        Custom minutes
-                      </label>
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        changeDuration(customDuration);
+                        setCustomDuration('');
+                      }}
+                      className="timer-duration__custom"
+                    >
                       <input
                         id="custom-timer-duration"
                         type="number"
                         min="1"
                         max="600"
                         step="1"
+                        aria-label="Custom minutes"
                         value={customDuration}
                         onChange={(event) =>
                           setCustomDuration(event.target.value)
                         }
-                        placeholder="1–180 minutes"
+                        placeholder="Custom min (1–600)"
                         disabled={isActive || hasStarted}
                         className="timer-duration__input"
                       />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        changeDuration(customDuration);
-                        setCustomDuration('');
-                      }}
-                      disabled={
-                        isActive || hasStarted || !customDuration
-                      }
-                      className="timer-duration__apply"
-                    >
-                      Apply duration
-                    </button>
+                      <button
+                        type="submit"
+                        disabled={
+                          isActive || hasStarted || !customDuration
+                        }
+                        className="timer-duration__apply"
+                      >
+                        Apply
+                      </button>
+                    </form>
                   </div>
                 </section>
               )}
