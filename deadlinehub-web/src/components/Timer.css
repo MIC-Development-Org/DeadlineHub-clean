@@ -430,11 +430,13 @@
 }
 
 /* Minimal is the quiet, architectural focus room: paper, charcoal, proportion. */
+/* Minimal is the quiet, architectural focus room: paper, charcoal, proportion. */
 .timer-screen--minimal {
-  background:
-    linear-gradient(var(--timer-line), var(--timer-line)) 0 34% / 100% 1px no-repeat,
-    linear-gradient(90deg, transparent 50%, var(--timer-line) 50%) 50% 0 / 1px 100% no-repeat,
-    var(--timer-paper);
+  background: var(--timer-paper);
+}
+
+.timer-screen--minimal .timer-screen__header {
+  border-bottom: 1px solid var(--timer-line);
 }
 
 .timer-screen--minimal .timer-readout {
@@ -452,13 +454,14 @@
 .timer-screen--minimal .timer-readout__time::before {
   border: 1px solid var(--timer-line);
   content: '';
-  height: clamp(14.5rem, 46vw, 34rem);
+  height: clamp(14.5rem, 36vw, 27rem);
   left: 50%;
   pointer-events: none;
   position: absolute;
   top: 50%;
-  transform: translate(-50%, -50%) rotate(45deg);
-  width: clamp(14.5rem, 46vw, 34rem);
+  /* scaleY(0.62) keeps the diamond wide enough for 25:00 without shooting up into the controls */
+  transform: translate(-50%, -50%) scaleY(0.62) rotate(45deg);
+  width: clamp(14.5rem, 36vw, 27rem);
   z-index: -1;
 }
 

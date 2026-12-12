@@ -237,8 +237,8 @@ export function TimerProvider({
     if (isActive || startedAt.current) return;
 
     const value = Number(minutes);
-    if (!Number.isInteger(value) || value < 1 || value > 180) {
-      alert('Choose a duration between 1 and 180 minutes.');
+    if (!Number.isInteger(value) || value < 1 || value > 600) {
+      alert('Choose a duration between 1 and 600 minutes.');
       return;
     }
 

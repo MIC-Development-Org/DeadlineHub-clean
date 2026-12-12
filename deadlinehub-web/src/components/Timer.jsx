@@ -438,7 +438,7 @@ export default function Timer({
                         id="custom-timer-duration"
                         type="number"
                         min="1"
-                        max="180"
+                        max="600"
                         step="1"
                         value={customDuration}
                         onChange={(event) =>
