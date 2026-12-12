@@ -17,6 +17,11 @@
   transition: background-color 360ms ease, color 360ms ease;
 }
 
+.timer-screen:not(.timer-screen--focus) {
+  height: auto;
+  min-height: 100%;
+}
+
 .timer-screen *,
 .timer-screen *::before,
 .timer-screen *::after {
@@ -491,25 +496,6 @@
     var(--timer-background-image) center / cover no-repeat;
 }
 
-.timer-screen--ambient .timer-atmosphere {
-  background: linear-gradient(180deg, rgba(222, 187, 138, 0.14), transparent 30%);
-  inset: 0;
-  pointer-events: none;
-  position: absolute;
-}
-
-.timer-screen--ambient .timer-stage__content::before,
-.timer-screen--ambient .timer-stage__content::after {
-  background: var(--timer-line);
-  content: '';
-  height: 1px;
-  position: absolute;
-  top: 50%;
-  width: clamp(0rem, calc(50vw - 40rem), 5rem);
-}
-
-.timer-screen--ambient .timer-stage__content::before { right: calc(100% + 1.5rem); }
-.timer-screen--ambient .timer-stage__content::after { left: calc(100% + 1.5rem); }
 .timer-screen--ambient .timer-duration__preset:hover,
 .timer-screen--ambient .timer-duration__preset--active { background: rgba(247, 242, 232, 0.16); }
 
@@ -531,21 +517,7 @@
   --timer-ink: #f6eee1;
   --timer-ink-muted: rgba(246, 238, 225, 0.78);
   --timer-line: rgba(246, 238, 225, 0.35);
-  background:
-    linear-gradient(135deg, rgba(20, 17, 47, 0.88), rgba(79, 38, 83, 0.5)),
-    var(--timer-background-image) center / cover no-repeat;
-}
-
-.timer-screen--anime .timer-screen__header {
-  background: rgba(25, 19, 48, 0.33);
-}
-
-.timer-screen--anime .timer-atmosphere {
-  background: linear-gradient(90deg, transparent, rgba(255, 148, 116, 0.2), transparent);
-  height: 1px;
-  inset: auto 0 24%;
-  pointer-events: none;
-  position: absolute;
+  background: var(--timer-background-image) center / cover no-repeat;
 }
 
 .timer-screen--anime .timer-mode-switcher__option--active {
@@ -667,8 +639,6 @@
     padding-inline: 0.2rem;
   }
   .timer-stage { padding-top: 1rem; }
-  .timer-stage__content::before,
-  .timer-stage__content::after { display: none; }
 }
 
 @media (max-width: 700px) and (min-height: 561px) {
@@ -1241,12 +1211,6 @@
     width: auto;
   }
 
-  .timer-screen--anime .timer-screen__intro,
-  .timer-screen--anime .timer-environment-picker,
-  .timer-screen--anime .timer-background-picker {
-    background: rgba(25, 19, 48, 0.33);
-  }
-
   .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-background-picker__option {
     min-height: 3.25rem;
   }
@@ -1273,11 +1237,6 @@
     min-width: 0;
     padding-block: 0.75rem;
     width: min(100%, 40rem);
-  }
-
-  .timer-stage__content::before,
-  .timer-stage__content::after {
-    display: none;
   }
 
   .timer-screen:is(.timer-screen--minimal, .timer-screen--ambient, .timer-screen--anime) .timer-mode-switcher__option {
