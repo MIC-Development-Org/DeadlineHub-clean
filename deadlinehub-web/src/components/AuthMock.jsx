@@ -21,6 +21,7 @@ import {
 } from 'firebase/auth';
 import Logo from './Logo';
 import ThemeSelector from './ThemeSelector';
+import LegalModal from './LegalModal';
 import './AuthMock.css';
 
 const AUTH_ERRORS = {
@@ -72,6 +73,7 @@ export default function AuthMock() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
+  const [legalModal, setLegalModal] = useState(null);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
@@ -395,14 +397,41 @@ export default function AuthMock() {
               )}
 
               {isSignup && (
-                <label className="flex cursor-pointer items-start gap-2.5 pt-1 text-xs leading-relaxed text-ink-secondary">
+                <div className="flex items-start gap-2.5 pt-1 text-xs leading-relaxed text-ink-secondary">
                   <input
+                    id="auth-terms"
                     type="checkbox"
                     required
-                    className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]"
+                    className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[var(--accent)]"
                   />
-                  <span>I agree to the Terms of Service and Privacy Policy.</span>
-                </label>
+                  <label htmlFor="auth-terms" className="cursor-pointer">
+                    I agree to the{' '}
+                    <a
+                      href="#terms"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setLegalModal('terms');
+                      }}
+                      className="font-medium text-blue-500 underline underline-offset-2 hover:text-blue-400"
+                    >
+                      Terms of Service
+                    </a>{' '}
+                    and{' '}
+                    <a
+                      href="#privacy"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setLegalModal('privacy');
+                      }}
+                      className="font-medium text-blue-500 underline underline-offset-2 hover:text-blue-400"
+                    >
+                      Privacy Policy
+                    </a>
+                    .
+                  </label>
+                </div>
               )}
 
               {error && (
@@ -470,6 +499,8 @@ export default function AuthMock() {
       <footer className="auth-screen__footer border-t border-line-subtle px-5 py-2 text-center text-xs text-ink-muted sm:px-8">
         <span>© 2026 DeadlineHub. Built for focused student semesters.</span>
       </footer>
+
+      <LegalModal type={legalModal} onClose={() => setLegalModal(null)} />
     </div>
   );
 }
