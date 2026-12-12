@@ -14,8 +14,7 @@ import {
 const TimerContext = createContext(null);
 const ENVIRONMENT_STORAGE_KEY = 'deadlinehub-timer-environment';
 const AMBIENT_BACKGROUND_STORAGE_KEY = 'deadlinehub-timer-background-ambient';
-const ANIME_BACKGROUND_STORAGE_KEY = 'deadlinehub-timer-background-anime';
-const ENVIRONMENTS = ['minimal', 'ambient', 'anime'];
+const ENVIRONMENTS = ['minimal', 'ambient', 'custom'];
 
 function getInitialEnvironment() {
   if (typeof window === 'undefined') return 'minimal';
@@ -63,9 +62,6 @@ export function TimerProvider({
   const [ambientBackground, setAmbientBackgroundState] = useState(() =>
     getInitialBackground('ambient', AMBIENT_BACKGROUND_STORAGE_KEY)
   );
-  const [animeBackground, setAnimeBackgroundState] = useState(() =>
-    getInitialBackground('anime', ANIME_BACKGROUND_STORAGE_KEY)
-  );
 
   const startedAt = useRef(null);
   const activeSince = useRef(null);
@@ -101,14 +97,6 @@ export function TimerProvider({
       // The selected background still works for this session.
     }
   }, [ambientBackground]);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(ANIME_BACKGROUND_STORAGE_KEY, animeBackground);
-    } catch {
-      // The selected background still works for this session.
-    }
-  }, [animeBackground]);
 
   const completePomodoro = useCallback(() => {
     if (completed.current || !startedAt.current) return;
@@ -284,12 +272,6 @@ export function TimerProvider({
     }
   };
 
-  const setAnimeBackground = (nextBackground) => {
-    if (TIMER_BACKGROUNDS.anime.some(({ id }) => id === nextBackground)) {
-      setAnimeBackgroundState(nextBackground);
-    }
-  };
-
   return (
     <TimerContext.Provider
       value={{
@@ -305,8 +287,6 @@ export function TimerProvider({
         setEnvironment,
         ambientBackground,
         setAmbientBackground,
-        animeBackground,
-        setAnimeBackground,
         startTimer,
         pauseTimer,
         resetTimer,

@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Check,
   Clock,
+  ImagePlus,
   Maximize2,
   Minimize2,
   Pause,
@@ -9,15 +10,22 @@ import {
   RotateCcw,
   Square,
   Timer as TimerIcon,
+  X,
 } from 'lucide-react';
 import { useTimer } from '../context/TimerContext';
-import { TIMER_BACKGROUNDS } from '../context/timerBackgrounds';
+import {
+  TIMER_BACKGROUNDS,
+  getImageBrightness,
+  loadCustomBackground,
+  processUploadedImage,
+  saveCustomBackground,
+} from '../context/timerBackgrounds';
 import './Timer.css';
 
 const environments = [
   { id: 'minimal', label: 'Minimal' },
   { id: 'ambient', label: 'Ambient' },
-  { id: 'anime', label: 'Anime' },
+  { id: 'custom', label: 'Custom' },
 ];
 
 const noop = () => {};
@@ -58,8 +66,6 @@ export default function Timer({
     setEnvironment,
     ambientBackground,
     setAmbientBackground,
-    animeBackground,
-    setAnimeBackground,
     startTimer,
     pauseTimer,
     resetTimer,
@@ -68,27 +74,50 @@ export default function Timer({
     switchMode,
   } = useTimer();
 
+  const [customBackground, setCustomBackground] = useState(() =>
+    loadCustomBackground()
+  );
+  const customFileInputRef = useRef(null);
   const focusExitButtonRef = useRef(null);
   const fullscreenRequestIdRef = useRef(0);
   const previousFocusModeRef = useRef(isFocusMode);
+
+  useEffect(() => {
+    if (!customBackground.src || customBackground.tone) return undefined;
+
+    let cancelled = false;
+    getImageBrightness(customBackground.src).then((tone) => {
+      if (cancelled) return;
+      const next = { src: customBackground.src, tone };
+      setCustomBackground(next);
+      saveCustomBackground(next);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [customBackground.src, customBackground.tone]);
+
   const displayTime = mode === 'pomodoro' ? timeLeft : stopwatchTime;
   const canResume = hasStarted && !(mode === 'pomodoro' && timeLeft === 0);
-  const backgroundOptions =
-    environment === 'ambient'
-      ? TIMER_BACKGROUNDS.ambient
-      : environment === 'anime'
-        ? TIMER_BACKGROUNDS.anime
-        : [];
-  const selectedBackgroundId =
-    environment === 'ambient' ? ambientBackground : animeBackground;
-  const setSelectedBackground =
-    environment === 'ambient' ? setAmbientBackground : setAnimeBackground;
-  const selectedBackground = backgroundOptions.find(
-    ({ id }) => id === selectedBackgroundId
+
+  const selectedAmbient = TIMER_BACKGROUNDS.ambient.find(
+    ({ id }) => id === ambientBackground
   );
-  const backgroundStyle = selectedBackground
-    ? { '--timer-background-image': `url("${selectedBackground.src}")` }
+  const activeBackgroundSrc =
+    environment === 'ambient'
+      ? selectedAmbient?.src
+      : environment === 'custom'
+        ? customBackground.src
+        : '';
+  const backgroundStyle = activeBackgroundSrc
+    ? { '--timer-background-image': `url("${activeBackgroundSrc}")` }
     : undefined;
+  const customToneClass =
+    environment === 'custom' && customBackground.tone === 'light'
+      ? ' timer-screen--custom-light'
+      : '';
+
   const statusText = isActive
     ? 'Stay focused. Keep going!'
     : mode === 'pomodoro' && timeLeft === 0
@@ -96,6 +125,27 @@ export default function Timer({
       : hasStarted
         ? 'Paused. Ready to resume when you are.'
         : 'Ready when you are.';
+
+  const handleCustomUpload = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    try {
+      const uploaded = await processUploadedImage(file);
+      setCustomBackground(uploaded);
+      saveCustomBackground(uploaded);
+    } catch (error) {
+      console.warn('Could not load custom background image.', error);
+    } finally {
+      event.target.value = '';
+    }
+  };
+
+  const handleClearCustomBackground = () => {
+    const empty = { src: '', tone: 'dark' };
+    setCustomBackground(empty);
+    saveCustomBackground(empty);
+  };
 
   const enterFocusMode = useCallback(async () => {
     const requestId = fullscreenRequestIdRef.current + 1;
@@ -237,7 +287,7 @@ export default function Timer({
   return (
     <div
       style={backgroundStyle}
-      className={`timer-screen timer-screen--${environment}${
+      className={`timer-screen timer-screen--${environment}${customToneClass}${
         isFocusMode ? ' timer-screen--focus' : ''
       }`}
     >
@@ -305,30 +355,24 @@ export default function Timer({
                 </div>
               </fieldset>
 
-              {environment !== 'minimal' && (
+              {environment === 'ambient' && (
                 <fieldset className="timer-background-picker">
                   <legend className="timer-environment-picker__label">
-                    {environment === 'ambient'
-                      ? 'Ambient background'
-                      : 'Anime background'}
+                    Ambient background
                   </legend>
                   <div
                     role="group"
-                    aria-label={
-                      environment === 'ambient'
-                        ? 'Ambient backgrounds'
-                        : 'Anime backgrounds'
-                    }
+                    aria-label="Ambient backgrounds"
                     className="timer-background-picker__options"
                   >
-                    {backgroundOptions.map(({ id, label, src }) => {
-                      const isSelected = selectedBackgroundId === id;
+                    {TIMER_BACKGROUNDS.ambient.map(({ id, label, src }) => {
+                      const isSelected = ambientBackground === id;
 
                       return (
                         <button
                           key={id}
                           type="button"
-                          onClick={() => setSelectedBackground(id)}
+                          onClick={() => setAmbientBackground(id)}
                           aria-label={`${label} background`}
                           aria-pressed={isSelected}
                           title={label}
@@ -357,6 +401,42 @@ export default function Timer({
                         </button>
                       );
                     })}
+                  </div>
+                </fieldset>
+              )}
+
+              {environment === 'custom' && (
+                <fieldset className="timer-custom-upload">
+                  <legend className="timer-environment-picker__label">
+                    Custom background
+                  </legend>
+                  <div className="timer-custom-upload__actions">
+                    <input
+                      ref={customFileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleCustomUpload}
+                      className="timer-custom-upload__input"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => customFileInputRef.current?.click()}
+                      className="timer-custom-upload__button"
+                    >
+                      <ImagePlus aria-hidden="true" className="h-4 w-4" />
+                      {customBackground.src ? 'Change image' : 'Upload image'}
+                    </button>
+                    {customBackground.src && (
+                      <button
+                        type="button"
+                        onClick={handleClearCustomBackground}
+                        aria-label="Remove custom background"
+                        title="Remove custom background"
+                        className="timer-custom-upload__clear"
+                      >
+                        <X aria-hidden="true" className="h-4 w-4" />
+                      </button>
+                    )}
                   </div>
                 </fieldset>
               )}
